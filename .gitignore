@@ -1,0 +1,5 @@
+node_modules/
+# A person's own files: never committed.
+/data/
+/profile.mjs
+/seeds.json

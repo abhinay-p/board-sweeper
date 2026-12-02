@@ -1,0 +1,23 @@
+{
+  "name": "board-sweeper",
+  "version": "1.0.0",
+  "description": "Reads company job boards and public internship lists, and prints the postings a given student can apply to.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "bin": { "board-sweeper": "bin/find.mjs", "board-sweeper-sweep": "bin/sweep.mjs" },
+  "scripts": {
+    "test": "node --test",
+    "lint": "eslint .",
+    "typecheck": "tsc -p .",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "typescript": "6.0.3"
+  }
+}
