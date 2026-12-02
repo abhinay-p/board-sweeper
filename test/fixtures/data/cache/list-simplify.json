@@ -1,0 +1,73 @@
+[
+ {
+  "company_name": "Globex",
+  "title": "Embedded Systems Intern",
+  "url": "https://jobs.ashbyhq.com/globex/1234-abcd",
+  "locations": [
+   "Austin, TX"
+  ],
+  "date_posted": 1795780800,
+  "active": true,
+  "is_visible": true,
+  "category": "Hardware",
+  "terms": [
+   "Summer 2027"
+  ]
+ },
+ {
+  "company_name": "Acme Rockets",
+  "title": "Propulsion Test Engineering Intern (Summer 2027)",
+  "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000001",
+  "locations": [
+   "El Segundo, CA"
+  ],
+  "date_posted": 1795176000,
+  "active": true,
+  "category": "Hardware",
+  "terms": [
+   "Summer 2027"
+  ]
+ },
+ {
+  "company_name": "Hooli",
+  "title": "Senior Mechanical Engineer",
+  "url": "https://jobs.ashbyhq.com/hooli/7777-yyyy",
+  "locations": [
+   "Austin, TX"
+  ],
+  "date_posted": 1795867200,
+  "active": true,
+  "category": "Hardware",
+  "terms": [
+   "Summer 2027"
+  ]
+ },
+ {
+  "company_name": "Hooli",
+  "title": "Avionics Co-op (Spring '26)",
+  "url": "https://jobs.ashbyhq.com/hooli/6666-xxxx",
+  "locations": [
+   "Austin, TX"
+  ],
+  "date_posted": 1795867200,
+  "active": true,
+  "category": "Hardware",
+  "terms": [
+   "Spring 2026"
+  ]
+ },
+ {
+  "company_name": "Hooli",
+  "title": "Hardware Intern",
+  "url": "https://jobs.ashbyhq.com/hooli/9999-zzzz",
+  "locations": [
+   "Austin, TX"
+  ],
+  "date_posted": 1795867200,
+  "active": false,
+  "category": "Hardware",
+  "terms": [
+   "Summer 2027"
+  ]
+ }
+]

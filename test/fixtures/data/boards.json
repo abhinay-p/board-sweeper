@@ -1,0 +1,24 @@
+{
+ "greenhouse|acmerockets": {
+  "kind": "greenhouse",
+  "board": "acmerockets",
+  "company": "Acme Rockets",
+  "weight": 3,
+  "fails": 0
+ },
+ "lever|example-robotics": {
+  "kind": "lever",
+  "board": "example-robotics",
+  "company": "Example Robotics",
+  "weight": 2,
+  "fails": 0
+ },
+ "workday|acme.wd1.myworkdayjobs.com/acme/Careers": {
+  "kind": "workday",
+  "board": "acme.wd1.myworkdayjobs.com/acme/Careers",
+  "company": "Acme Rockets",
+  "weight": 2,
+  "fails": 1,
+  "error": "HTTP 429"
+ }
+}

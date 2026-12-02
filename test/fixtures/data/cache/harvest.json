@@ -1,0 +1,226 @@
+{
+ "jobs": [
+  {
+   "id": "9000001",
+   "company": "Acme Rockets",
+   "title": "Propulsion Test Engineering Intern (Summer 2027)",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000001",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-11-20",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000001"
+  },
+  {
+   "id": "9000002",
+   "company": "Acme Rockets",
+   "title": "Avionics Intern - Spring 2027",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000002",
+   "locations": [
+    "Hawthorne, CA"
+   ],
+   "posted": "2026-11-25",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000002"
+  },
+  {
+   "id": "9000003",
+   "company": "Acme Rockets",
+   "title": "PhD Research Intern, Combustion",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000003",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-11-21",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000003"
+  },
+  {
+   "id": "9000004",
+   "company": "Acme Rockets",
+   "title": "Mechanical Engineering Intern (Fall 2026)",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000004",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-11-22",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000004"
+  },
+  {
+   "id": "9000005",
+   "company": "Acme Rockets",
+   "title": "Structures Intern",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000005",
+   "locations": [
+    "Toronto, ON, Canada"
+   ],
+   "posted": "2026-11-23",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000005"
+  },
+  {
+   "id": "9000006",
+   "company": "Acme Rockets",
+   "title": "Thermal Engineering Intern",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000006",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-11-24",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000006"
+  },
+  {
+   "id": "9000007",
+   "company": "Acme Rockets",
+   "title": "Finance Intern",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000007",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-11-24",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000007"
+  },
+  {
+   "id": "9000008",
+   "company": "Acme Rockets",
+   "title": "Software Engineer Intern (Summer 2027)",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000008",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-11-26",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000008"
+  },
+  {
+   "id": "9000009",
+   "company": "Acme Rockets",
+   "title": "Manufacturing Engineering Intern",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000009",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-11-18",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000009"
+  },
+  {
+   "id": "9000010",
+   "company": "Acme Rockets",
+   "title": "Electrical Engineering Intern",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000010",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-10-01",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000010"
+  },
+  {
+   "id": "9000011",
+   "company": "Acme Rockets",
+   "title": "Test Technician Intern",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000011",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-11-19",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000011"
+  },
+  {
+   "id": "9000012",
+   "company": "Acme Rockets",
+   "title": "Hardware Engineering Intern",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000012",
+   "locations": [
+    "El Segundo, CA"
+   ],
+   "posted": "2026-11-27",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000012"
+  },
+  {
+   "id": "9000013",
+   "company": "Acme Rockets",
+   "title": "Purdue Co-op: Mechanical Design",
+   "url": "https://job-boards.greenhouse.io/acmerockets/jobs/9000013",
+   "locations": [
+    "West Lafayette, IN"
+   ],
+   "posted": "2026-11-28",
+   "kind": "greenhouse",
+   "board": "acmerockets",
+   "key": "gh:9000013"
+  },
+  {
+   "id": "aaaa-1111",
+   "title": "Robotics Software Intern - Winter 2027",
+   "url": "https://jobs.lever.co/example-robotics/aaaa-1111",
+   "locations": [
+    "Pittsburgh, PA"
+   ],
+   "posted": "2026-11-28",
+   "desc": "Pursuing a bachelor's degree in mechanical, aerospace or electrical engineering. Expected graduation between December 2027 and June 2028. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. US person status is required (ITAR). Minimum GPA 3.2. Applications close January 15, 2027.",
+   "kind": "lever",
+   "board": "example-robotics",
+   "company": "Example Robotics",
+   "key": "lever:aaaa-1111"
+  },
+  {
+   "id": "bbbb-2222",
+   "title": "Marketing Intern",
+   "url": "https://jobs.lever.co/example-robotics/bbbb-2222",
+   "locations": [
+    "Pittsburgh, PA"
+   ],
+   "posted": "2026-11-28",
+   "desc": "Help tell our story. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day.",
+   "kind": "lever",
+   "board": "example-robotics",
+   "company": "Example Robotics",
+   "key": "lever:bbbb-2222"
+  }
+ ],
+ "stats": {
+  "greenhouse": {
+   "read": 1,
+   "failed": 0,
+   "empty": 0,
+   "internships": 13,
+   "errors": {}
+  },
+  "lever": {
+   "read": 1,
+   "failed": 0,
+   "empty": 0,
+   "internships": 2,
+   "errors": {}
+  },
+  "workday": {
+   "read": 0,
+   "failed": 1,
+   "empty": 0,
+   "internships": 0,
+   "errors": {
+    "HTTP 429": 1
+   }
+  }
+ }
+}

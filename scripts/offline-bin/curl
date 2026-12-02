@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for curl during offline runs: every request fails the same way.
+echo "curl: (7) offline run" >&2
+exit 7

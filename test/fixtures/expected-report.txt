@@ -1,0 +1,14 @@
+Since 2026-11-01: 19 internship postings seen, 5 new ones you can apply to (3 ready, 2 to check, 0 over this run's caps)
+  greenhouse: 1 boards read, 0 failed, 0 with no internships, 13 internships
+  lever: 1 boards read, 0 failed, 0 with no internships, 2 internships
+  workday: 0 boards read, 1 failed (HTTP 429 x1), 0 with no internships, 0 internships
+Left out: out of scope 3, title 2, not open to you 2, not in the US 1, declined before 1, already in the tracker 1, outside the date window 1, not an internship title 1, another term 1, closed 1
+
+READY
+Winter 2027 | 2026-11-28 | Example Robotics | Robotics Software Intern - Winter 2027 | Pittsburgh, PA | Robotics | graduation window fits | US person or citizen; GPA 3.2; deadline 2027-01-15 | https://jobs.lever.co/example-robotics/aaaa-1111 | key lever:aaaa-1111
+Summer 2027 | 2026-11-27 | Globex | Embedded Systems Intern | Austin, TX | Embedded | graduation window fits | US person or citizen; GPA 3.2; deadline 2027-01-15 | https://jobs.ashbyhq.com/globex/1234-abcd | key ashby:1234-abcd
+Summer 2027 | 2026-11-20 | Acme Rockets | Propulsion Test Engineering Intern (Summer 2027) | El Segundo, CA | Hardware, Aerospace | graduation window fits | US person or citizen; GPA 3.2; deadline 2027-01-15 | https://job-boards.greenhouse.io/acmerockets/jobs/9000001 | key gh:9000001
+
+CHECK
+no term | 2026-11-29 | Initech | Hardware Intern | Denver, CO | Hardware | no degree or graduation limit stated | check: posted date is from the list; page text could not be read cleanly | https://initech.example.com/careers/42 | key url:initech.example.com/careers/42
+no term | 2026-11-28 | Acme Rockets | Purdue Co-op: Mechanical Design | West Lafayette, IN | Hardware | graduation window fits | check: may be limited to one school | US person or citizen; GPA 3.2; deadline 2027-01-15 | https://job-boards.greenhouse.io/acmerockets/jobs/9000013 | key gh:9000013

@@ -1,0 +1,50 @@
+{
+ "gh:9000001": {
+  "title": "Propulsion Test Engineering Intern (Summer 2027)",
+  "posted": "2026-11-20",
+  "locations": [
+   "El Segundo, CA"
+  ],
+  "desc": "As a propulsion test intern you will run hot-fire tests and reduce test data. Pursuing a bachelor's degree in mechanical, aerospace or electrical engineering. Expected graduation between December 2027 and June 2028. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. US person status is required (ITAR). Minimum GPA 3.2. Applications close January 15, 2027."
+ },
+ "gh:9000002": {
+  "title": "Avionics Intern - Spring 2027",
+  "posted": "2026-11-25",
+  "locations": [
+   "Hawthorne, CA"
+  ],
+  "desc": "This internship builds flight computers. Currently enrolled in a master's program in electrical engineering or a related field. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day."
+ },
+ "gh:9000011": {
+  "closed": true
+ },
+ "gh:9000012": {
+  "title": "Hardware Engineering Intern",
+  "posted": "2026-11-27",
+  "locations": [
+   "El Segundo, CA"
+  ],
+  "desc": "You will build test fixtures. Must be graduating between December 2026 and June 2027. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day."
+ },
+ "gh:9000013": {
+  "title": "Purdue Co-op: Mechanical Design",
+  "posted": "2026-11-28",
+  "locations": [
+   "West Lafayette, IN"
+  ],
+  "desc": "Pursuing a bachelor's degree in mechanical, aerospace or electrical engineering. Expected graduation between December 2027 and June 2028. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. US person status is required (ITAR). Minimum GPA 3.2. Applications close January 15, 2027."
+ },
+ "ashby:1234-abcd": {
+  "title": "Embedded Systems Intern",
+  "posted": "2026-11-27",
+  "locations": [
+   "Austin, TX"
+  ],
+  "desc": "You will write firmware for motor controllers. Pursuing a bachelor's degree in mechanical, aerospace or electrical engineering. Expected graduation between December 2027 and June 2028. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. US person status is required (ITAR). Minimum GPA 3.2. Applications close January 15, 2027."
+ },
+ "url:initech.example.com/careers/42": {
+  "desc": "Initech builds industrial hardware. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day.",
+  "url": "https://initech.example.com/careers/42",
+  "guess": true
+ }
+}

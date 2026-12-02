@@ -1,0 +1,31 @@
+{
+ "rows": {
+  "r1": {
+   "company": "Acme Rockets",
+   "role": "Manufacturing Engineering Intern",
+   "status": "Applied",
+   "added": "2026-11-19 18:00:00Z",
+   "applied": "2026-11-19",
+   "posting": "https://job-boards.greenhouse.io/acmerockets/jobs/9000009",
+   "term": null,
+   "notes": null,
+   "area": [
+    "Hardware",
+    "Aerospace"
+   ]
+  },
+  "r2": {
+   "company": "Acme Rockets",
+   "role": "Avionics Intern - Spring 2027",
+   "status": "To Apply",
+   "added": "2026-12-05 18:00:00Z",
+   "applied": null,
+   "posting": null,
+   "term": "Spring 2027",
+   "notes": null,
+   "area": [
+    "Hardware"
+   ]
+  }
+ }
+}
