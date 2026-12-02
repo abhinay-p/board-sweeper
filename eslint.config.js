@@ -3,7 +3,8 @@ import globals from 'globals';
 
 // Each project rule below guards a mistake this code has made or can easily make; its
 // message says how to fix it, so whoever hits it (person or tool) knows what to do.
-const STDOUT = 'Stdout is the report other tools parse (src/report.mjs). Log progress with the logger from src/log.mjs instead; only src/cli/ may write to stdout.';
+const CONSOLE = 'Outside src/cli/, write nothing to the console: stdout is the report other tools parse (src/report.mjs), and progress goes through the logger from src/log.mjs.';
+const STDOUT = { object: 'process', property: 'stdout', message: CONSOLE };
 const CLOCK = 'Use the clock passed in (clock() or nowMs) so tests and offline comparisons can freeze time.';
 const PURE = 'Rules must stay pure functions over text, so every verdict can be tested and quoted. Read files in src/store.mjs or src/profile.mjs and pass the values in.';
 
@@ -18,23 +19,20 @@ export default [
     files: ['src/**/*.mjs'],
     ignores: ['src/cli/**'],
     rules: {
-      'no-console': 'off',
-      'no-restricted-properties': ['error',
-        ...['log', 'info', 'warn', 'error', 'debug'].map((property) => ({ object: 'console', property, message: STDOUT })),
-        { object: 'process', property: 'stdout', message: STDOUT }],
+      'no-restricted-globals': ['error', { name: 'console', message: CONSOLE }],
+      'no-restricted-properties': ['error', STDOUT],
     },
   },
   {
+    // Repeats the src/** list: a later block's options replace an earlier block's for the same rule.
     files: ['src/pipeline/**/*.mjs'],
     rules: {
-      'no-restricted-properties': ['error',
-        ...['log', 'info', 'warn', 'error', 'debug'].map((property) => ({ object: 'console', property, message: STDOUT })),
-        { object: 'process', property: 'stdout', message: STDOUT },
-        { object: 'Date', property: 'now', message: CLOCK }],
+      'no-restricted-properties': ['error', STDOUT, { object: 'Date', property: 'now', message: CLOCK }, { object: 'performance', property: 'now', message: CLOCK }],
+      'no-restricted-syntax': ['error', { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: CLOCK }],
     },
   },
   {
     files: ['src/rules/**/*.mjs'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['node:*', 'fs', 'path', 'http', 'https', 'child_process', '../*'], message: PURE }] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['node:*', 'fs', 'fs/*', 'path', 'os', 'net', 'http', 'https', 'child_process', '../*'], message: PURE }] }] },
   },
 ];

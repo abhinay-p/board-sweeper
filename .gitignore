@@ -1,4 +1,6 @@
 node_modules/
+.DS_Store
+*.log
 # A person's own files: never committed.
 /data/
 /profile.mjs
