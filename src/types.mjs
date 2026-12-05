@@ -46,6 +46,7 @@
  * @property {string} linksSince postings listed before this day (YYYY-MM-DD) are not used to discover boards
  * @property {string} seedsFile boards to read even if no list links to them, relative to the profile file
  * @property {Record<string, number>} caps most roles per lane per run; lanes not listed get 10
+ * @property {string[]} [boardLanes] lanes whose postings on a table list (notify, spacejobs) mark that board as one to read every run
  * @property {string[]} engineeringAreas areas that mark a tracked company as one that makes hardware
  * @property {[RegExp, string][]} [companyAliases] [pattern, key] pairs so spellings of one company match; no g or y flags
  * @property {(company: string, lib: RuleLib) => string|null} [exclude] a reason to leave out every role at this company

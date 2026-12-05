@@ -8,7 +8,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CAREER_OPS_KINDS } from '../boards/index.mjs';
 import { boardOf, mergeInventory, postingKey } from '../links.mjs';
-import { SHORT_LINK, readLists } from '../lists.mjs';
+import { PARSE, SHORT_LINK, readLists } from '../lists.mjs';
 import { loadSeen, readJson, saveSeen, writeJson } from '../store.mjs';
 import { loadTracker } from '../tracker.mjs';
 import { silentLog } from '../log.mjs';
@@ -56,7 +56,12 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   const trackerCos = new Set(tracker.rows.map((r) => rules.companyKey(r.company)));
   /** @type {{link: string, company?: string, weight: number}[]} */
   const links = [];
-  for (const l of leads) if (l.posted >= profile.linksSince && l.url && !l.url.includes(SHORT_LINK)) links.push({ link: l.url, company: l.source === 'roleinbox' ? undefined : l.company, weight: l.category === 'Hardware' ? 2 : trackerCos.has(rules.companyKey(l.company)) ? 2 : 1 });
+  // A table list has no category, so the profile's own classify says whether a link is to a board worth reading every run.
+  const boardLead = (/** @type {import('../lists.mjs').Lead} */ l) => {
+    if (!PARSE[l.source] || !profile.boardLanes?.length) return false;
+    try { return profile.boardLanes.includes(rules.classify({ title: l.title ?? '', company: l.company ?? '', locations: l.locations ?? [], term: `Summer ${rules.year}` }).lane); } catch { return false; }
+  };
+  for (const l of leads) if (l.posted >= profile.linksSince && l.url && !l.url.includes(SHORT_LINK)) links.push({ link: l.url, company: l.source === 'roleinbox' ? undefined : l.company, weight: l.category === 'Hardware' || boardLead(l) ? 2 : trackerCos.has(rules.companyKey(l.company)) ? 2 : 1 });
   for (const r of tracker.rows) if (r.posting) links.push({ link: r.posting, company: r.company, weight: 2.5 });
   const invFile = join(dir, 'boards.json');
   const inv = mergeInventory(readJson(invFile, {}), links, seeds);

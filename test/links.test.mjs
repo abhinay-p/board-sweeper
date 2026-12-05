@@ -27,3 +27,15 @@ test('the inventory keeps the highest weight a board was ever given', () => {
   mergeInventory(inv, [{ link: 'https://job-boards.greenhouse.io/acme/jobs/3', weight: 1 }], []);
   assert.equal(inv['greenhouse|acme'].weight, 2.5);
 });
+
+test('table lists: rows, "↳" for the company above, dates as days not after now', async () => {
+  const { PARSE, monthDay } = await import('../src/lists.mjs');
+  const md = ['| Company | Role | Location | Apply | Date |', '| --- | --- | --- | --- | --- |', '| **[Acme](https://acme.example)** | Test Intern | Austin, TX | [Apply](https://job-boards.greenhouse.io/acme/jobs/1) | Nov 30 |', '| ↳ | Thermal Intern | Austin, TX | [Apply](https://job-boards.greenhouse.io/acme/jobs/2) | Dec 3 |', '| Globex | No link | Austin, TX | closed | Nov 1 |'].join('\n');
+  const now = Date.parse('2026-12-01T20:00:00Z');
+  assert.deepEqual(PARSE.notify(md, now), [
+    { company: 'Acme', title: 'Test Intern', location: 'Austin, TX', url: 'https://job-boards.greenhouse.io/acme/jobs/1', posted: '2026-11-30' },
+    { company: 'Acme', title: 'Thermal Intern', location: 'Austin, TX', url: 'https://job-boards.greenhouse.io/acme/jobs/2', posted: '2025-12-03' },
+  ]);
+  assert.equal(monthDay('soon', now), null);
+  assert.deepEqual(PARSE.spacejobs(JSON.stringify({ internships: [{ company: 'A', title: 'T', location: 'L', url: 'u', posted: 'p', term: 'Summer 2027' }, { company: 'B', in_us: false }] }), now).map((r) => r.company), ['A']);
+});

@@ -46,5 +46,22 @@
   "desc": "Initech builds industrial hardware. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day.",
   "url": "https://initech.example.com/careers/42",
   "guess": true
+ },
+ "lever:cccc-3333": {
+  "title": "Mechanical Engineering Intern",
+  "posted": "2026-11-26",
+  "locations": [
+   "Columbus, OH"
+  ],
+  "desc": "You will design test fixtures. Pursuing a bachelor's degree in mechanical, aerospace or electrical engineering. Expected graduation between December 2027 and June 2028. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab."
+ },
+ "url:spacejobs.now/jobs/kessler-avionics": {
+  "title": "Avionics Intern",
+  "posted": "2026-11-27",
+  "locations": [
+   "Denver, CO"
+  ],
+  "desc": "You will build flight computers. Pursuing a bachelor's degree in mechanical, aerospace or electrical engineering. Expected graduation between December 2027 and June 2028. The team designs, builds and tests flight hardware in our lab, working with mechanical and electrical engineers on real prototypes every day. The team designs, builds and tests flight hardware in our lab.",
+  "url": "https://spacejobs.now/jobs/kessler-avionics"
  }
 }

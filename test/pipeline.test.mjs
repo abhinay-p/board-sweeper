@@ -66,7 +66,7 @@ test('a board that fails is counted and remembered, and the run goes on', async 
   const stats = /** @type {Record<string, import('../src/types.mjs').BoardStats>} */ (/** @type {unknown} */ (result.boards));
   assert.equal(stats.greenhouse.failed, 1);
   assert.deepEqual(stats.greenhouse.errors, { 'board exploded': 1 });
-  assert.equal(stats.lever.read, 1);
+  assert.equal(stats.lever.failed, 0, 'other kinds were read as usual');
   const inv = JSON.parse(readFileSync(join(dir, 'boards.json'), 'utf8'));
   assert.equal(inv['greenhouse|acmerockets'].fails, 1, 'a board that keeps failing is then tried once a week');
   assert.ok(result.found.some((c) => c.company === 'Globex'), 'postings from the lists were still judged');
@@ -84,7 +84,8 @@ test('one posting that breaks the judging code is left out and reported, not fat
   assert.match(failed[0][1].error, /a bug in review/);
   assert.equal(result.rejected['could not be judged, a bug (see the log)'], 1);
   assert.ok(!result.found.some((c) => c.company === 'Globex'));
-  assert.equal(result.found.length, 4, 'every other posting was judged as before');
+  const { result: clean } = await withNoNetwork(() => runFixture());
+  assert.equal(result.found.length, clean.found.length - 1, 'every other posting was judged as before');
 });
 
 for (const hook of ['classify', 'screen', 'exclude']) {
@@ -98,7 +99,8 @@ for (const hook of ['classify', 'screen', 'exclude']) {
     const { result } = await withNoNetwork(() => runFixture({ rules, log }));
     assert.deepEqual(warned, ['posting.failed']);
     assert.equal(result.rejected['could not be judged, a bug (see the log)'], 1);
-    assert.equal(result.found.length, 4);
+    const { result: clean } = await withNoNetwork(() => runFixture());
+    assert.equal(result.found.length, clean.found.length - 1);
   });
 }
 

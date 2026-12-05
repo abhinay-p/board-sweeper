@@ -19,12 +19,16 @@ export default {
     simplify: 'https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json',
     vansh: 'https://raw.githubusercontent.com/vanshb03/Summer2027-Internships/dev/.github/scripts/listings.json',
     roleinbox: 'https://raw.githubusercontent.com/CO0Oper/Internships-jobs/main/data/postings.json',
+    notify: 'https://raw.githubusercontent.com/notify-careers/summer-2027-engineering-internships-us/main/README.md',
+    spacejobs: 'https://raw.githubusercontent.com/spacejobsnow/Summer2027-Space-Internships/main/data/internships.json',
   },
   // Boards are discovered from list links posted on or after this day.
   linksSince: '2026-07-01',
   // Boards to read every run even if no list links to them: [{"kind": "greenhouse", "board": "...", "company": "..."}].
   seedsFile: './seeds.json',
   caps: { hardware: 30, software: 10 },
+  // Lanes whose postings on a table list (notify, spacejobs) make that company's board one to read every run.
+  boardLanes: ['hardware'],
   // Tracker areas that mark a company as one that builds hardware.
   engineeringAreas: ['Hardware', 'Embedded', 'Robotics', 'Aerospace', 'Defense'],
   companyAliases: [[/^alphabet\b.*/, 'google']],

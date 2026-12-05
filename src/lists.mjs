@@ -13,7 +13,44 @@ import { day } from './text.mjs';
 export const SHORT_LINK = 'go.vansh.nyc';
 
 /** The list formats the sweeper reads, by the name a profile gives them. */
-export const LIST_FORMATS = Object.freeze(['simplify', 'vansh', 'roleinbox']);
+export const LIST_FORMATS = Object.freeze(['simplify', 'vansh', 'roleinbox', 'notify', 'spacejobs']);
+
+const MONTH_DAY = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+/**
+ * "Nov 30" as the latest such day not after now.
+ * @param {string} s @param {number} now epoch ms
+ */
+export const monthDay = (s, now) => { const m = /^([a-z]{3})[a-z]*\.? (\d{1,2})$/i.exec(String(s).trim()); if (!m || /** @type {Record<string, number>} */ (MONTH_DAY)[m[1].toLowerCase()] === undefined) return null; const t = new Date(now); let d = new Date(t.getFullYear(), /** @type {Record<string, number>} */ (MONTH_DAY)[m[1].toLowerCase()], Number(m[2])); if (d > t) d = new Date(t.getFullYear() - 1, d.getMonth(), d.getDate()); return day(d); };
+
+/**
+ * Rows of a Markdown table list: | **Company** | Role | Location | ... with "↳" for the company above.
+ * @param {string} text
+ * @param {(cells: string[]) => string|null} posted which cell holds the date, and how to read it
+ * @returns {{company: string, title: string, location: string, url: string, posted: string|null}[]}
+ */
+export function tableRows(text, posted) {
+  /** @type {{company: string, title: string, location: string, url: string, posted: string|null}[]} */
+  const out = []; let company = '';
+  for (const line of String(text).split('\n')) {
+    if (!line.startsWith('| ') || /^\|\s*(Company|-{3})/.test(line)) continue;
+    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+    const url = line.match(/\]\((https?:\/\/[^)\s]+)\)(?![^[]*\])/g)?.at(-1)?.slice(2, -1);
+    if (!url || cells.length < 4) continue;
+    company = cells[0] === '↳' ? company : cells[0].replace(/\*\*|\[|\]\([^)]*\)/g, '').trim();
+    out.push({ company, title: cells[1], location: cells[2], url, posted: posted(cells) });
+  }
+  return out;
+}
+
+/**
+ * Lists that are not already a JSON array of listings, turned into rows when downloaded
+ * (and saved as those rows).
+ * @type {Record<string, (text: string, now: number) => any[]>}
+ */
+export const PARSE = {
+  notify: (text, now) => tableRows(text, (c) => monthDay(c[4], now)),
+  spacejobs: (text) => JSON.parse(text).internships.filter((/** @type {any} */ r) => r.in_us !== false).map((/** @type {any} */ r) => ({ company: r.company, title: r.title, location: r.location, url: r.url, posted: r.posted, term: r.term })),
+};
 
 /**
  * @typedef {object} Lead A posting a list names.
@@ -22,8 +59,8 @@ export const LIST_FORMATS = Object.freeze(['simplify', 'vansh', 'roleinbox']);
  * @property {string} [category] @property {string[]} [terms] @property {string[]} [degrees]
  */
 
-/** @param {string} url @param {string} file @param {string} metaFile */
-async function fetchList(url, file, metaFile) {
+/** @param {string} url @param {string} file @param {string} metaFile @param {(text: string) => any} parse */
+async function fetchList(url, file, metaFile, parse) {
   // A saved copy or etag file that cannot be read is ignored, so the next full answer replaces it.
   const readable = (/** @type {string} */ f) => { try { readJson(f, null); return true; } catch { return false; } };
   const meta = readable(metaFile) ? readJson(metaFile, {}) : {}; const saved = existsSync(file) && readable(file);
@@ -31,9 +68,9 @@ async function fetchList(url, file, metaFile) {
   if (res.status === 304 && saved) return readJson(file, null);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = await res.text();
-  const data = JSON.parse(text); // before saving, so a bad answer never replaces a good copy
+  const data = parse(text); // before saving, so a bad answer never replaces a good copy
   if (!Array.isArray(data) && !Array.isArray(data?.rows)) throw new Error('the answer is not a list of postings');
-  writeText(file, text);
+  writeText(file, parse === JSON.parse ? text : JSON.stringify(data));
   if (res.headers.get('etag')) { meta[url] = res.headers.get('etag'); writeJson(metaFile, meta); }
   return data;
 }
@@ -52,7 +89,7 @@ export async function readLists(cacheDir, cached, lists, clock) {
     const f = join(cacheDir, `list-${name}.json`);
     try {
       if (existsSync(f) && (cached || clock() - statSync(f).mtimeMs < 10 * 60_000)) { out[name] = readJson(f, null); continue; }
-      try { out[name] = await fetchList(url, f, join(cacheDir, 'list-etags.json')); } catch (e) { out[name] = { error: /** @type {Error} */ (e).message, rows: readJson(f, []) }; }
+      try { out[name] = await fetchList(url, f, join(cacheDir, 'list-etags.json'), PARSE[name] ? (text) => PARSE[name](text, clock()) : JSON.parse); } catch (e) { out[name] = { error: /** @type {Error} */ (e).message, rows: readJson(f, []) }; }
     } catch (e) {
       // A saved copy that cannot be read: report it, read nothing from this list, go on.
       out[name] = { error: `saved copy cannot be read (${/** @type {Error} */ (e).message.includes('not valid JSON') ? 'is not valid JSON' : 'error'})`, rows: [] };
@@ -63,5 +100,6 @@ export async function readLists(cacheDir, cached, lists, clock) {
   const leads = [];
   for (const n of ['simplify', 'vansh']) for (const x of rows(n)) leads.push({ source: n, company: x.company_name, title: x.title, url: x.url, locations: x.locations ?? [], posted: day(x.date_posted * 1000), active: x.active !== false && x.is_visible !== false, category: x.category, terms: x.terms ?? [x.season], degrees: x.degrees });
   for (const x of rows('roleinbox')) leads.push({ source: 'roleinbox', company: x.company, title: x.title, url: x.url, locations: String(x.location ?? '').split(/;|\s\|\s/), posted: x.posted, active: true });
+  for (const n of Object.keys(PARSE)) for (const x of rows(n)) leads.push({ source: n, company: x.company, title: x.title, url: x.url, locations: String(x.location ?? '').split(/;|\s\|\s/), posted: x.posted, active: true, terms: x.term ? [x.term] : undefined });
   return { leads, errors: Object.fromEntries(Object.entries(out).filter(([, v]) => v?.error).map(([k, v]) => [k, v.error])) };
 }

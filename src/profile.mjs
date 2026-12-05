@@ -44,6 +44,7 @@ export function check(p) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.linksSince ?? '')) out.push(`linksSince must be a day written YYYY-MM-DD (got ${JSON.stringify(p.linksSince)})`);
   if (typeof p.seedsFile !== 'string') out.push('seedsFile must be a path to a JSON list of boards, relative to the profile file, e.g. "./seeds.json"');
   if (!p.caps || typeof p.caps !== 'object' || Object.values(p.caps).some((v) => !Number.isInteger(v) || v < 0)) out.push('caps must map each lane to a whole number of roles per run, e.g. {hardware: 40}');
+  if (p.boardLanes !== undefined && (!Array.isArray(p.boardLanes) || p.boardLanes.some((/** @type {unknown} */ l) => typeof l !== 'string'))) out.push('boardLanes must be a list of lane names, e.g. ["hardware"]');
   if (!Array.isArray(p.engineeringAreas)) out.push('engineeringAreas must be a list of area names, e.g. ["Hardware/Test"]');
   if (p.companyAliases !== undefined && (!Array.isArray(p.companyAliases) || p.companyAliases.some((/** @type {unknown} */ a) => !Array.isArray(a) || !(a[0] instanceof RegExp) || typeof a[1] !== 'string'))) out.push('companyAliases must be a list of [RegExp, "key"] pairs');
   if (p.legacyRulesHashes !== undefined && (!Array.isArray(p.legacyRulesHashes) || p.legacyRulesHashes.some((/** @type {unknown} */ h) => typeof h !== 'string'))) out.push('legacyRulesHashes must be a list of strings');
