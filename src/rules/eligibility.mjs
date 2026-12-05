@@ -27,7 +27,8 @@ export function gradWindow(s) {
   const g = s.match(GRAD_WORD);
   if (!g) return null;
   // The date has to sit beside the graduation word, not elsewhere in the sentence.
-  const around = s.slice(Math.max(0, g.index - 24), g.index + 130);
+  const at = g.index ?? 0;
+  const around = s.slice(Math.max(0, at - 24), at + 130);
   const negated = /\bnot\s+(?:be\s+)?graduat\w*\s+(?:before|prior to|until|earlier than)/i.test(s);
   const b = around.match(BETWEEN);
   if (b) return [when(b[1], b[2], b[3], false), when(b[4], b[5], b[6], true)];

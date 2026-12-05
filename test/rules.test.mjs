@@ -77,9 +77,9 @@ test('the rules version changes with every input that changes verdicts', () => {
 test('a profile the rules cannot use is refused with the fix', () => {
   assert.throws(() => makeRules({ ...profile, year: 2031 }), /year must be a whole year from 2025 to 2028.*widened first/);
   assert.throws(() => makeRules({ ...profile, graduation: { year: 2028, month: 13 } }), /month 1-12/);
-  assert.throws(() => makeRules({ ...profile, graduation: undefined }), /graduation must be/);
-  assert.throws(() => makeRules({ ...profile, rulesVersion: undefined }), /rulesVersion must be a non-empty string/);
-  assert.throws(() => makeRules({ ...profile, classify: undefined }), /classify must be a function/);
+  assert.throws(() => makeRules({ ...profile, graduation: /** @type {any} */ (undefined) }), /graduation must be/);
+  assert.throws(() => makeRules({ ...profile, rulesVersion: /** @type {any} */ (undefined) }), /rulesVersion must be a non-empty string/);
+  assert.throws(() => makeRules({ ...profile, classify: /** @type {any} */ (undefined) }), /classify must be a function/);
   assert.throws(() => makeRules({ ...profile, companyAliases: [[/acme/g, 'acme']] }), /must not use the g or y flag/);
 });
 

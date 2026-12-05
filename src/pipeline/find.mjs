@@ -59,7 +59,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   // A table list has no category, so the profile's own classify says whether a link is to a board worth reading every run.
   const boardLead = (/** @type {import('../lists.mjs').Lead} */ l) => {
     if (!PARSE[l.source] || !profile.boardLanes?.length) return false;
-    try { return profile.boardLanes.includes(rules.classify({ title: l.title ?? '', company: l.company ?? '', locations: l.locations ?? [], term: `Summer ${rules.year}` }).lane); } catch (e) { log.warn('board-lead.failed', { url: l.url, error: String(e?.message ?? e) }); return false; }
+    try { const { lane } = rules.classify({ title: l.title ?? '', company: l.company ?? '', locations: l.locations ?? [], term: `Summer ${rules.year}` }); return lane !== null && profile.boardLanes.includes(lane); } catch (e) { log.warn('board-lead.failed', { url: l.url, error: String(e?.message ?? e) }); return false; }
   };
   for (const l of leads) if (l.posted >= profile.linksSince && l.url && !l.url.includes(SHORT_LINK)) links.push({ link: l.url, company: l.source === 'roleinbox' ? undefined : l.company, weight: l.category === 'Hardware' || boardLead(l) ? 2 : trackerCos.has(rules.companyKey(l.company)) ? 2 : 1 });
   for (const r of tracker.rows) if (r.posting) links.push({ link: r.posting, company: r.company, weight: 2.5 });
@@ -88,6 +88,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
     if (!l.active || !l.url || l.posted < since) continue;
     if (l.url.includes(SHORT_LINK) && seenTitles.has(`${rules.companyKey(l.company)}|${rules.titleKey(l.title)}`)) continue;
     const key = postingKey(l.url);
+    if (key === null) continue; // not a link at all
     const hit = all.get(key);
     if (hit) { if (!hit.sources.includes(l.source)) hit.sources.push(l.source); if (l.source !== 'roleinbox' && hit.kind === 'greenhouse') hit.listCompany ??= l.company; continue; }
     const b = boardOf(l.url);
@@ -97,7 +98,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   // Share of a board's internships that are engineering, for companies the tracker does not know.
   /** @type {Map<string, string[]>} */
   const byCo = new Map();
-  for (const j of harvest.jobs) { const k = rules.companyKey(j.company); (byCo.get(k) ?? byCo.set(k, []).get(k)).push(j.title); }
+  for (const j of harvest.jobs) { const k = rules.companyKey(j.company); const titles = byCo.get(k); if (titles) titles.push(j.title); else byCo.set(k, [j.title]); }
   const boardHardware = (/** @type {string} */ company) => {
     const t = byCo.get(rules.companyKey(company)) ?? [];
     if (t.length < 3) return null;
@@ -118,7 +119,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
 
   // Short links say nothing about the posting, so follow them first.
   for (const p of stage1.filter((x) => x.url.includes(SHORT_LINK))) {
-    p.url = seen.links[p.url] ?? (seen.links[p.url] = await boards.resolveLink(p.url)); p.key = postingKey(p.url); const b = boardOf(p.url); Object.assign(p, { kind: b?.kind, board: b?.board, id: b?.id });
+    p.url = seen.links[p.url] ?? (seen.links[p.url] = await boards.resolveLink(p.url)); p.key = postingKey(p.url) ?? p.key; const b = boardOf(p.url); Object.assign(p, { kind: b?.kind, board: b?.board, id: b?.id });
     if (tracker.keys.has(p.key) || (all.has(p.key) && all.get(p.key) !== p)) p.skip = true;
   }
 
@@ -129,7 +130,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   const stop = log.every(HEARTBEAT_MS, () => log.info('postings.progress', { opened: counts.opened, reused: counts.reused, of: todo.length, http: http.snapshot() }));
   const judge = {
     ...ctx, harvestHasJobs: harvest.jobs.length > 0, details, out, counts,
-    open: (/** @type {import('./judge.mjs').Posting} */ p) => (boards.boards[p.kind]?.detail && p.board ? boards.boards[p.kind].detail(/** @type {any} */ (p)) : boards.pageDetail(p.url)),
+    open: (/** @type {import('./judge.mjs').Posting} */ p) => { const detail = p.kind ? boards.boards[p.kind]?.detail : undefined; return detail && p.board ? detail(/** @type {any} */ (p)) : boards.pageDetail(p.url); },
     pageDetail: boards.pageDetail,
     onOpened: (/** @type {number} */ n) => { if (n % 100 === 0) log.info('postings.opened', { opened: n, of: todo.length }); },
   };
@@ -151,7 +152,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
     c.company = spelling.get(k) ?? c.listCompany ?? c.company; delete c.listCompany;
     c.role = c.req && !c.title.includes(c.req) ? `${c.title} (${c.req})` : c.title;
     const same = `${k}|${rules.titleKey(c.title)}|${c.term}|${c.location}|${c.req}`;
-    if (uniq.has(same)) { const o = uniq.get(same); o.sources = [...new Set([...o.sources, ...c.sources])]; } else uniq.set(same, c);
+    const o = uniq.get(same); if (o) o.sources = [...new Set([...o.sources, ...c.sources])]; else uniq.set(same, c);
   }
   const found = [...uniq.values()].sort(rules.byPriority);
 

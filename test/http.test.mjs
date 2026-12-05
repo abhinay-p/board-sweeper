@@ -11,7 +11,7 @@ import { HttpError, createHttp } from '../src/http.mjs';
 async function serve() {
   const hits = new Map(); let active = 0; let most = 0;
   const server = createServer(async (req, res) => {
-    const path = req.url; hits.set(path, (hits.get(path) ?? 0) + 1);
+    const path = req.url ?? ''; hits.set(path, (hits.get(path) ?? 0) + 1);
     active += 1; most = Math.max(most, active);
     await new Promise((r) => setTimeout(r, path.startsWith('/slow') ? 30 : 0));
     active -= 1;

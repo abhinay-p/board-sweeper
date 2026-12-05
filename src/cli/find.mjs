@@ -62,7 +62,7 @@ export async function run(argv, { env = process.env, out = (s) => { process.stdo
     const rules = makeRules(profile);
     const http = createHttp({ log });
     const boards = makeBoards({ http, isIntern: rules.isIntern, year: profile.year, clock: Date.now, careerOpsDir: paths.careerOpsDir });
-    const only = flags['--only'] === undefined ? null : flags['--only'].split(',').map((k) => k.trim()).filter(Boolean);
+    const onlyFlag = flags['--only']; const only = onlyFlag === undefined || onlyFlag === null ? null : onlyFlag.split(',').map((k) => k.trim()).filter(Boolean);
     if (only && !only.length) throw new ConfigError(`--only needs at least one board kind, e.g. --only greenhouse,lever.\n${USAGE}`);
     const unknown = only?.filter((k) => !boards.boards[k]) ?? [];
     if (unknown.length) throw new ConfigError(`--only names board kinds this run cannot read: ${unknown.join(', ')}. Known: ${Object.keys(boards.boards).join(', ')}${paths.careerOpsDir ? '' : ' (set CAREER_OPS_DIR for nine more)'}.`);

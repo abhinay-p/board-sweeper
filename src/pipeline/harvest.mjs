@@ -53,7 +53,7 @@ export async function readBoards(picked, { since, readers, http, log, clock }) {
         if (!(err instanceof HttpError && err.status === 429)) e.fails += 1;
         e.error = why; s.failed += 1; s.errors[why] = (s.errors[why] ?? 0) + 1;
       }
-      done += 1; open.set(e.kind, open.get(e.kind) - 1);
+      done += 1; open.set(e.kind, (open.get(e.kind) ?? 1) - 1);
       if (done % 200 === 0) progress();
     }));
   } finally { stop(); }

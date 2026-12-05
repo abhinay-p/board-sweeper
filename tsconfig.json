@@ -10,6 +10,7 @@
     "types": ["node"],
     "strict": false,
     "noImplicitThis": true,
+    "strictNullChecks": true,
     "skipLibCheck": true
   },
   "include": ["bin/**/*.mjs", "src/**/*.mjs", "scripts/**/*.mjs", "examples/**/*.mjs", "test/**/*.mjs", "eslint.config.js"]

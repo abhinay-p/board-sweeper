@@ -22,7 +22,8 @@ const MONTH_DAY = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug:
  */
 export const monthDay = (s, now) => {
   const m = /^([a-z]{3})[a-z]*\.? (\d{1,2})$/i.exec(String(s).trim());
-  const month = m ? /** @type {Record<string, number>} */ (MONTH_DAY)[m[1].toLowerCase()] : undefined;
+  if (!m) return null;
+  const month = /** @type {Record<string, number>} */ (MONTH_DAY)[m[1].toLowerCase()];
   if (month === undefined) return null;
   const t = new Date(now); const date = Number(m[2]);
   // The latest such day not after tomorrow (a list in another time zone may be a day ahead),

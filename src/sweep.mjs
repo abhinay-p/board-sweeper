@@ -22,13 +22,15 @@ const BY_API = new Set(['greenhouse', 'lever', 'ashby', 'workday', 'eightfold'])
  * 'closed' | 'open' | 'unknown', with the reason.
  * @param {string} posting
  * @param {import('./boards/index.mjs').Boards} boards
- * @returns {Promise<{state: 'open'|'closed'|'unknown', why?: string}>}
+ * @returns {Promise<{state: 'open'} | {state: 'closed'|'unknown', why: string}>}
  */
 export async function postingState(posting, boards) {
   const b = boardOf(posting);
   try {
     if (b && BY_API.has(b.kind)) {
-      const d = await boards.boards[b.kind].detail({ ...b, url: posting });
+      const detail = boards.boards[b.kind]?.detail;
+      if (!detail) throw new Error(`no ${b.kind} reader that opens one posting`);
+      const d = await detail({ ...b, url: posting });
       return d && (d.title || d.desc) ? { state: 'open' } : { state: 'unknown', why: 'board answered without the posting' };
     }
     const d = await boards.pageDetail(posting);
@@ -48,13 +50,14 @@ export async function postingState(posting, boards) {
  * @param {SweepRow[]} rows
  * @param {Record<string, string>} checked row url → day last checked
  * @param {{max?: number, now?: number}} [opts]
+ * @returns {(SweepRow & {Posting: string})[]}
  */
 export function pick(rows, checked, { max = 150, now = Date.now() } = {}) {
   const age = (/** @type {SweepRow} */ r) => Date.parse(r.Posted ?? r.Added ?? '') || now;
-  return rows
+  return /** @type {(SweepRow & {Posting: string})[]} */ (rows
     .filter((r) => r.Posting && now - age(r) >= 30 * DAY && !(checked[r.url] && now - Date.parse(checked[r.url]) < 21 * DAY))
     .sort((a, b) => (Date.parse(checked[a.url] ?? '1970-01-01') - Date.parse(checked[b.url] ?? '1970-01-01')) || age(a) - age(b))
-    .slice(0, max);
+    .slice(0, max));
 }
 
 /**
@@ -73,8 +76,7 @@ export async function sweep({ file, dataDir, max, force, boards, clock = Date.no
   const out = { due: true, rows: rows.length, checked: 0, closed: [], open: 0, unknown: 0, unknownWhy: {}, suspicious: false };
   const today = new Date(now).toLocaleDateString('en-CA');
   await Promise.all(Array.from({ length: 6 }, async () => {
-    while (todo.length) {
-      const r = todo.shift();
+    for (let r = todo.shift(); r; r = todo.shift()) {
       const s = await postingState(r.Posting, boards);
       out.checked++;
       if (s.state === 'closed') out.closed.push({ url: r.url, company: r.Company, role: r.Role, posting: r.Posting, why: s.why });

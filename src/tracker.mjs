@@ -104,11 +104,12 @@ export function loadTracker({ trackerFile, exportFile, asOf }, companyKey) {
  * @returns {import('./types.mjs').Prior}
  */
 export function priorFor(tracker, company, boardStats, { companyKey, engineeringAreas: ENG }) {
-  const rows = (tracker.byCompany.get(companyKey(company)) ?? []).filter((r) => r.area?.length);
+  // The area tags of each of its tracked roles that has any.
+  const rows = (tracker.byCompany.get(companyKey(company)) ?? []).map((r) => r.area ?? []).filter((area) => area.length);
   if (!rows.length) return { areas: [], hardware: boardStats ?? null };
-  const n = (/** @type {string} */ a) => rows.filter((r) => r.area.includes(a)).length / rows.length;
-  const eng = rows.filter((r) => r.area.some((a) => ENG.includes(a))).length / rows.length;
-  return { areas: ENG.filter((a) => n(a) >= 0.5), hardware: eng >= 0.34 ? true : rows.some((r) => r.area.includes('Marketing')) ? false : boardStats ?? false };
+  const n = (/** @type {string} */ a) => rows.filter((area) => area.includes(a)).length / rows.length;
+  const eng = rows.filter((area) => area.some((a) => ENG.includes(a))).length / rows.length;
+  return { areas: ENG.filter((a) => n(a) >= 0.5), hardware: eng >= 0.34 ? true : rows.some((area) => area.includes('Marketing')) ? false : boardStats ?? false };
 }
 
 /** A requisition number in a title: five or more digits, or letters then digits. Never a year. */

@@ -112,7 +112,7 @@ export async function judgeOpened(p, ctx) {
     details[p.key] = d; counts.opened += 1; ctx.onOpened(counts.opened);
   }
   if (d.closed) { rejectOnce('closed', p); return; }
-  const c = { ...p, title: p.title || d.title, locations: d.locations?.length ? [...new Set([...(p.multi || !p.locations?.length ? d.locations : p.locations)])] : p.locations ?? [], desc: d.desc ?? p.desc ?? '', posted: d.posted && (!p.posted || p.approx || p.kind === 'workday' || d.posted < p.posted) ? d.posted : p.posted ?? d.posted ?? null, dateFrom: '' };
+  const c = { ...p, title: p.title || d.title || '', locations: d.locations?.length ? [...new Set([...(p.multi || !p.locations?.length ? d.locations : p.locations)])] : p.locations ?? [], desc: d.desc ?? p.desc ?? '', posted: d.posted && (!p.posted || p.approx || p.kind === 'workday' || d.posted < p.posted) ? d.posted : p.posted ?? d.posted ?? null, dateFrom: '' };
   if (rules.country(c.locations) === 'unknown' && d.locations?.length) c.locations = d.locations;
   c.dateFrom = c.posted ? 'posting' : 'list'; c.posted ??= p.listPosted ?? null;
   if (c.posted && (c.posted < since || (until && c.posted > until))) { rejectOnce('outside the date window', c); return; }
@@ -120,7 +120,8 @@ export async function judgeOpened(p, ctx) {
   c.term = t.term ?? c.listTerms?.find((x) => new RegExp(`^(Spring|Winter|Summer|Fall) ${rules.year}$`).test(x ?? '')) ?? null;
   const where = rules.country(c.locations);
   if (where === 'abroad') { rejectOnce('not in the US', c); return; }
-  const lane = rules.classify({ title: c.title, company: c.company, locations: c.locations, term: c.term }, p.prior);
+  const prior = p.prior ?? { areas: [], hardware: null }; // stage one always sets it
+  const lane = rules.classify({ title: c.title, company: c.company, locations: c.locations, term: c.term }, prior);
   if (!lane.lane) { rejectOnce(`out of scope: ${lane.why}`, c); return; }
   const e = d.error ? { verdict: 'unclear', why: `could not open it (${d.error})`, quote: '', notes: [] } : rules.eligibility(c.desc);
   if (e.verdict === 'no') { rejectOnce(`not open to you: ${e.why}`, { ...c, quote: e.quote }); return; }
@@ -134,7 +135,7 @@ export async function judgeOpened(p, ctx) {
   if (!c.posted) checks.push('no posted date');
   if (/\b(university|college|school district)\b/i.test(c.company) && !/\b(laborator|applied physics)/i.test(c.company)) checks.push('employer is a university, may be for its own students');
   if (d.guess && e.verdict === 'yes' && e.why.startsWith('no degree')) checks.push('page text could not be read cleanly');
-  const review = rules.review({ title: c.title, company: c.company, desc: c.desc, lane: lane.lane }, { lane, prior: p.prior });
+  const review = rules.review({ title: c.title, company: c.company, desc: c.desc, lane: lane.lane }, { lane, prior });
   if (review.reject) { rejectOnce(review.reject, c); return; }
   checks.push(...(review.checks ?? []));
   if (known.similar) checks.push(similarCheck(known.similar));

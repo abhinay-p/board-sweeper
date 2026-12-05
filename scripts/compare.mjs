@@ -23,8 +23,9 @@ import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2);
 const flag = (/** @type {string} */ n) => { const i = argv.indexOf(n); return i === -1 ? null : argv[i + 1]; };
-const [snapshot, now, a, b] = ['--snapshot', '--now', '--a', '--b'].map(flag);
-if (!snapshot || !now || !a || !b) { console.error('usage: compare.mjs --snapshot DIR --now EPOCH_MS --a CMD --b CMD [--keep DIR]'); process.exit(2); }
+const given = ['--snapshot', '--now', '--a', '--b'].map(flag);
+if (given.some((v) => !v)) { console.error('usage: compare.mjs --snapshot DIR --now EPOCH_MS --a CMD --b CMD [--keep DIR]'); process.exit(2); }
+const [snapshot, now, a, b] = /** @type {string[]} */ (given);
 const work = flag('--keep') ?? mkdtempSync(join(tmpdir(), 'sweeper-compare-'));
 mkdirSync(work, { recursive: true });
 const here = fileURLToPath(new URL('.', import.meta.url));

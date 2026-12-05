@@ -42,7 +42,8 @@ export const uniq = (a) => [...new Set(a.map((x) => String(x ?? '').trim()).filt
  * @returns {string|null}
  */
 export function workdayDate(label, today = new Date()) {
-  const m = /today/i.test(label) ? 0 : /yesterday/i.test(label) ? 1 : Number(label?.match(/(\d+)\+? day/i)?.[1] ?? NaN);
+  const l = label ?? '';
+  const m = /today/i.test(l) ? 0 : /yesterday/i.test(l) ? 1 : Number(l.match(/(\d+)\+? day/i)?.[1] ?? NaN);
   return Number.isNaN(m) ? null : new Date(today.getTime() - m * 864e5).toLocaleDateString('en-CA');
 }
 

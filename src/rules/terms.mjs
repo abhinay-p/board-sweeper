@@ -19,7 +19,7 @@ const SPAN = new RegExp(`\\b${MONTH}(?:\\s+\\d{1,2}(?:st|nd|rd|th)?)?,?(?:\\s+(2
 function termsIn(text) {
   /** @type {{season: string, year: number}[]} */
   const out = [];
-  const add = (/** @type {string} */ seasons, /** @type {string} */ year) => { for (const s of seasons.toLowerCase().match(new RegExp(SEASON, 'g'))) out.push({ season: s === 'autumn' ? 'fall' : s, year: Number(String(year).slice(-2)) + 2000 }); };
+  const add = (/** @type {string} */ seasons, /** @type {string} */ year) => { for (const s of seasons.toLowerCase().match(new RegExp(SEASON, 'g')) ?? []) out.push({ season: s === 'autumn' ? 'fall' : s, year: Number(String(year).slice(-2)) + 2000 }); };
   for (const m of text.matchAll(TERM_A)) add(m[1], m[2]);
   for (const m of text.matchAll(TERM_B)) add(m[2], m[1]);
   return out;

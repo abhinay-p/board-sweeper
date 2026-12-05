@@ -5,6 +5,8 @@ import { iso, plain, uniq } from '../text.mjs';
 
 /** Eightfold refreshes postedTs while a job stays open; creationTs does not move. */
 const firstDay = (/** @type {any} */ j) => [iso(j.postedTs), iso(j.creationTs)].filter(Boolean).sort()[0] ?? null;
+/** A day known to be before since; a missing day never is, so an undated job keeps the search going. */
+const before = (/** @type {string|null} */ d, /** @type {string} */ since) => d !== null && d < since;
 
 /** @param {import('./index.mjs').BoardDeps} deps @returns {import('../types.mjs').BoardReader} */
 export function eightfold({ http, isIntern }) {
@@ -17,7 +19,7 @@ export function eightfold({ http, isIntern }) {
           const d = (await http.getJson('eightfold', `https://${host}/api/pcsx/search?domain=${domain}&query=${query}&location=United%20States&start=${start}&sort_by=timestamp`)).data;
           count = d.count ?? 0;
           for (const j of d.positions ?? []) out.set(j.id, j);
-          if (!d.positions?.length || (since && d.positions.every((/** @type {any} */ j) => firstDay(j) < since && iso(j.postedTs) < since))) break;
+          if (!d.positions?.length || (since && d.positions.every((/** @type {any} */ j) => before(firstDay(j), since) && before(iso(j.postedTs), since)))) break;
         }
       }
       return [...out.values()].filter((j) => isIntern(j.name)).map((j) => ({ id: String(j.id), req: String(j.displayJobId ?? ''), title: j.name.trim(), url: `https://${host}${j.positionUrl}`, locations: uniq(j.standardizedLocations?.length ? j.standardizedLocations : j.locations), posted: firstDay(j), department: j.department }));

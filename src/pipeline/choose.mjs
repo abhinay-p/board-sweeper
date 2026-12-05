@@ -17,7 +17,7 @@ export function chooseBoards(inv, only, readers, now) {
   const picked = [];
   /** @type {Map<string, import('../types.mjs').BoardEntry[]>} */
   const groups = new Map();
-  for (const e of Object.values(inv)) { if (only && !only.includes(e.kind)) continue; if (!groups.has(e.kind)) groups.set(e.kind, []); groups.get(e.kind).push(e); }
+  for (const e of Object.values(inv)) { if (only && !only.includes(e.kind)) continue; const group = groups.get(e.kind); if (group) group.push(e); else groups.set(e.kind, [e]); }
   for (const [kind, list] of groups) {
     if (!readers[kind]) continue;
     // A board that keeps failing is tried once a week.

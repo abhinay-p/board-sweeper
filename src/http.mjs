@@ -39,8 +39,9 @@ export function createHttp({ log, limits = LIMITS, curl: curlBin = 'curl' } = {}
   /** @type {Map<string, {active: number, queue: (() => void)[], last: number, slow: number, done: number, failed: number, throttled: number}>} */
   const gates = new Map();
   const gate = (/** @type {string} */ family) => {
-    if (!gates.has(family)) gates.set(family, { active: 0, queue: [], last: 0, slow: 0, done: 0, failed: 0, throttled: 0 });
-    return gates.get(family);
+    let g = gates.get(family);
+    if (!g) { g = { active: 0, queue: [], last: 0, slow: 0, done: 0, failed: 0, throttled: 0 }; gates.set(family, g); }
+    return g;
   };
 
   /**
@@ -65,7 +66,7 @@ export function createHttp({ log, limits = LIMITS, curl: curlBin = 'curl' } = {}
   /** Workday rate-limits Node's HTTP/1.1 client to nothing; plain curl is served normally. */
   const curl = (/** @type {string} */ url, /** @type {{method?: string, body?: string, timeout: number}} */ { method, body, timeout }) => new Promise((resolve, reject) => {
     const args = ['-sS', '--compressed', '-m', String(Math.round(timeout / 1000)), '-w', '\n%{http_code}', '-H', 'Accept: application/json'];
-    if (method === 'POST') args.push('-X', 'POST', '-H', 'Content-Type: application/json', '--data-raw', body);
+    if (method === 'POST') args.push('-X', 'POST', '-H', 'Content-Type: application/json', '--data-raw', body ?? '');
     execFile(curlBin, [...args, '--', url], { maxBuffer: 2e7, windowsHide: true }, (err, stdout) => {
       if (err && !stdout) return reject(new Error(`curl: ${String(err.message).split('\n').pop()}`));
       const at = stdout.lastIndexOf('\n'); const status = Number(stdout.slice(at + 1));
