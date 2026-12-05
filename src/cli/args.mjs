@@ -5,10 +5,10 @@ import { ConfigError } from '../errors.mjs';
 /**
  * @param {string[]} argv
  * @param {{value: string[], bool: string[], usage: string}} spec value flags take the next argument
- * @returns {{flags: Record<string, string|null>, bools: Set<string>, positional: string[]}}
+ * @returns {{flags: Record<string, string>, bools: Set<string>, positional: string[]}}
  */
 export function parseFlags(argv, { value, bool, usage }) {
-  /** @type {Record<string, string|null>} */
+  /** @type {Record<string, string>} */
   const flags = {}; const bools = new Set(); /** @type {string[]} */ const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
