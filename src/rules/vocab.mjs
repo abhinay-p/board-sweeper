@@ -3,8 +3,8 @@
  * classify() and review() combine these into its own lanes.
  */
 
-/** Title vocabularies, one per kind of work. */
-export const R = {
+/** Title vocabularies, one per kind of work. Frozen: every profile shares them. */
+export const R = Object.freeze({
   embedded: /\b(electrical|electronics?|embedded|firmware|fpga|asic|rtl|verilog|vlsi|silicon|chip|semiconductor|analog|mixed[- ]signal|rf\b|rfic|antenna|microwave|pcb|pcba|power (?:electronics|systems|supply)|signal integrity|power integrity|avionics|photonics?|optical|optics|electro-?optic\w*|circuit|soc\b|cpu|gpu|dft|physical design|logic design|design verification|post-silicon|hardware design|mmic|wire harness|harness|bms\b|motor control|sensors?|radar|instrumentation|controls? engineer\w*|control systems?|computer engineer\w*|radio frequency|digital (?:design|hardware|logic)|integrated circuits?|ic design\w*|layout design|dram|sram|nand|memory (?:design|performance|architecture)|device (?:characterization|engineer\w*|physics)|dv intern|si\/pi|lidar|programmable logic|dsp|signal processing|wireless hardware|hardware (?:engineer\w*|development|security)|applications engineer\w*|retimer|software[- ]defined radio|laser)\b/i,
   hardware: /\b(hardware|mechanical|mechatronics?|electromechanical|manufactur\w+|test engineer\w*|test (?:technician|lab|operations|stand|intern)|field test\w*|validation engineer\w*|verification engineer\w*|design verification|process engineer\w*|process development|quality engineer\w*|supplier quality|reliability engineer\w*|industrial engineer\w*|industrialization|product design engineer\w*|design engineer\w*|thermal|fluids?|structures|structural (?:analysis|dynamics)|stress (?:analysis|engineer\w*)|tooling|machinist|machining|cnc|metrology|npi|lab(?:oratory)? (?:technician|engineer\w*|test)|equipment engineer\w*|maintenance engineer\w*|packaging engineer\w*|failure analysis|human factors engineer\w*|cad|industrial design|propulsion|combustion|turbomachinery|engine (?:design|test|development)|vehicle (?:engineer\w*|dynamics|integration|motion|validation|software)|battery|prototyp\w+|build (?:engineer\w*|reliability)|composites?|thermofluids?|aeromechanical|ballistics?|mass properties|materials (?:engineer\w*|science)|systems? integration|integration (?:and|&) test|assembly engineer\w*|production engineer\w*|mechanisms?|welding|optomechanical|cryogenic\w*|vacuum)\b/i,
   // Words that mean hardware only at a hardware company or beside an engineering word.
@@ -17,7 +17,7 @@ export const R = {
   marketing: /\b(marketing|brand(?:ing)?|social media|content (?:creat\w+|market\w+|strateg\w+|produc\w+|design\w*)|communications?|public relations|\bpr intern|creative|video|videograph\w+|paid media|creators?|graphic design\w*|social (?:graphics|video|&)|advertising|gtm|go-to-market|content|photograph\w+|media produc\w+|growth|influencer|community (?:marketing|manager|intern)|copywrit\w+|editorial|storytelling)\b/i,
   pm: /\b(product manage(?:r|ment)|associate product manager|\bapm\b|technical product|product owner|product strategy|product intern|product manager)\b/i,
   devrel: /\b(developer (?:relations|advoca\w+|evangel\w+|community|experience|marketing|education)|devrel)\b/i,
-};
+});
 /** Titles with "product" that are not product management. */
 export const PM_NO = /product market|product design|product operation|product analy|program manage|project manage|product engineer|product support|product quality|product safety|product test|production/i;
 /** Titles with marketing words that are engineering. */
@@ -32,7 +32,11 @@ export const BIO_NO = /\b(infrastructure|internal (?:apps|tools)|it|information 
 /** Big tech and AI companies, which count as non-hardware whatever else they build. Matched against companyKey(). */
 export const NOT_HARDWARE = /^(amazon|google|alphabet|meta|microsoft|apple|adobe|tiktok|bytedance|netflix|openai|anthropic|together|perplexity|salesforce|intuit|spotify|snowflake|databricks|notion|canva|figma|pinterest|snap|reddit|uber|lyft|airbnb|doordash|paypal|stripe|shopify|atlassian|linkedin|disney|nbcuniversal|paramount|warner\w*|electronicarts|ea|riotgames|roblox|duolingo)$/;
 
-/** Description vocabularies, counted to judge what a role really works on. */
+/**
+ * Description vocabularies, counted to judge what a role really works on. They are global (/g)
+ * so String.match() returns every hit: use them with match(), never test() or exec(), which
+ * would carry lastIndex from one call (and one profile) to the next.
+ */
 export const BUILDING_TEXT = /\b(hvac|plumbing|mep\b|building systems?|construction (?:documents?|drawings?|administration|projects?)|civil engineer\w*|wastewater|stormwater|revit|architects?|commercial buildings?|site plans?|permitting|roadway|land development|structural drawings)\b/gi;
 export const SOFTWARE_TEXT = /\b(saas|software|cloud|apis?|web|typescript|javascript|react|kubernetes|backend|frontend|full[- ]stack|llms?|machine learning|data pipelines?)\b/gi;
 export const HARDWARE_TEXT = /\b(semiconductor|robotics?|aerospace|defense|satellite|spacecraft|hardware|manufactur\w+|automotive|batter(?:y|ies)|medical devices?|industrial|electronics|chips?|drones?|vehicles?)\b/gi;

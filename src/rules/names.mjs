@@ -6,7 +6,8 @@ const SUFFIX = /\b(inc|incorporated|llc|ltd|corp|corporation|company|co|plc|gmbh
 
 /**
  * @param {string|null|undefined} name
- * @param {[RegExp, string][]} aliases checked first, against the lower-cased name: [pattern, key]
+ * @param {[RegExp, string][]} aliases checked first, against the lower-cased name: [pattern, key].
+ *   Patterns must not use the g or y flag, which would make test() remember where it stopped.
  * @returns {string}
  */
 export function companyKey(name, aliases) {

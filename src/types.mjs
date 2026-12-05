@@ -12,7 +12,7 @@
  * @property {boolean} [weak] the title only fits if the description shows real hardware work
  * @property {boolean} [byCompany] it fits only because of the company, so a person checks it
  *
- * @typedef {object} RoleInput What classify() sees.
+ * @typedef {object} RoleInput What classify() and screen() see: the listing only. Description checks belong in review().
  * @property {string} title
  * @property {string} company
  * @property {string[]} locations
@@ -38,16 +38,16 @@
  * @property {string} lane
  *
  * @typedef {object} Profile Who is searching and what they want. Loaded from a profile file.
- * @property {string} rulesVersion change it whenever classify/screen/review change; earlier verdicts are then forgotten
+ * @property {string} rulesVersion change it whenever classify, screen or review change; earlier verdicts are then forgotten. Year, graduation and aliases are counted automatically
  * @property {string[]} [legacyRulesHashes] old seen.json "rules" values this profile's verdicts are identical to
- * @property {number} year the internship year, e.g. 2027
+ * @property {number} year the internship year, 2025-2028 (see SUPPORTED_YEARS in src/rules/index.mjs)
  * @property {{year: number, month: number}} graduation expected graduation; month is 1-12
  * @property {Record<string, string>} lists public listing files to read, by format name (simplify, vansh, roleinbox)
  * @property {string} linksSince postings listed before this day (YYYY-MM-DD) are not used to discover boards
  * @property {string} seedsFile boards to read even if no list links to them, relative to the profile file
  * @property {Record<string, number>} caps most roles per lane per run; lanes not listed get 10
  * @property {string[]} engineeringAreas areas that mark a tracked company as one that makes hardware
- * @property {[RegExp, string][]} [companyAliases] [pattern, key] pairs so spellings of one company match
+ * @property {[RegExp, string][]} [companyAliases] [pattern, key] pairs so spellings of one company match; no g or y flags
  * @property {(company: string, lib: RuleLib) => string|null} [exclude] a reason to leave out every role at this company
  * @property {(role: RoleInput, prior: Prior, lib: RuleLib) => Lane} classify
  * @property {(role: RoleInput, lane: Lane, lib: RuleLib) => string|null} [screen] a reason to leave out a classified role before opening it

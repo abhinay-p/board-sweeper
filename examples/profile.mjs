@@ -6,6 +6,7 @@
  *
  * Change rulesVersion whenever you change classify, screen or review: verdicts saved
  * in seen.json by the old rules are then dropped and every posting is opened again.
+ * Changes to year, graduation and companyAliases are noticed without it.
  */
 
 /** @type {import('../src/types.mjs').Profile} */
@@ -50,6 +51,6 @@ export default {
     return { checks: lib.vocab.SCHOOL_ONLY.test(role.title) ? ['may be limited to one school'] : [] };
   },
 
-  // Spring and Winter roles are rarer, so they never wait for a later run.
-  uncapped: (role, lib) => lib.isEarlyTerm(role.term),
+  // Spring and Winter hardware roles are rarer, so they never wait for a later run.
+  uncapped: (role, lib) => lib.isEarlyTerm(role.term) && role.lane !== 'software',
 };

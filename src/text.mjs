@@ -15,7 +15,7 @@ export function plain(html) {
   let s = String(html ?? '');
   if (/&lt;\/?(p|div|li|ul|strong|h\d|br|span)\b/i.test(s)) s = unescape(s);
   s = s.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<(?:li)\b[^>]*>/gi, '\n• ').replace(/<\/(?:p|div|li|ul|ol|h\d|tr|section)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ');
-  return unescape(unescape(s)).replace(/[ \t ]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{2,}/g, '\n').trim();
+  return unescape(unescape(s)).replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{2,}/g, '\n').trim();
 }
 
 /**
