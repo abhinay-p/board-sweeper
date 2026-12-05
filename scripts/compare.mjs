@@ -6,7 +6,8 @@
  *
  *   node scripts/compare.mjs --snapshot DIR --now EPOCH_MS --a 'CMD' --b 'CMD' [--keep DIR]
  *
- * In each command {root} is that run's copy of the snapshot and {out} its run.json path.
+ * In each command {root} is that run's copy of the snapshot and {out} its run.json path. Both
+ * are substituted already quoted for the shell: write them bare, never inside quotes.
  * Exits 0 when both match, 1 with the first difference when they don't.
  *
  * The commands run through sh -c, so only pass commands you would run yourself. Under the

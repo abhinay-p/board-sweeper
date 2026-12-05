@@ -10,7 +10,7 @@
  *   cache/         harvest.json, details.json, list-*.json, list-etags.json
  */
 
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { ConfigError } from './errors.mjs';
 
 /**
@@ -34,10 +34,18 @@ export function readJson(file, fallback) {
  * @param {{newline?: boolean}} [opts] end the file with a newline (sweep.json always has)
  */
 export function writeJson(file, data, { newline = false } = {}) {
-  // A name of its own per write, so two runs on one directory never share a temporary file.
+  writeText(file, `${JSON.stringify(data, null, 1)}${newline ? '\n' : ''}`);
+}
+
+/**
+ * Write text through a temporary file with a name of its own, so a crash never leaves half a
+ * file and two runs on one directory never share a temporary file. A failed write removes it.
+ * @param {string} file
+ * @param {string} text
+ */
+export function writeText(file, text) {
   const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify(data, null, 1)}${newline ? '\n' : ''}`);
-  renameSync(tmp, file);
+  try { writeFileSync(tmp, text); renameSync(tmp, file); } catch (e) { rmSync(tmp, { force: true }); throw e; }
 }
 
 /**

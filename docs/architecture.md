@@ -47,7 +47,7 @@ bin/find.mjs ─ src/cli/find.mjs ─┬─ config.mjs      flags + env → path
 
 - **Stdout is only the report.** Progress, warnings and errors go to stderr as `HH:MM:SS level event key=value` lines. Lint enforces this.
 - **One failing source never ends a run.** A board, a list (or its saved copy), or a posting whose judging throws is counted and reported; the rest goes on. A corrupt data file (`seen.json`, `boards.json`, ...) or a missing tracker file does stop the run, with exit status 2 and a message naming the file, because going on would offer roles you already track.
-- **Verdicts are remembered per rules version.** `seen.json` keeps `rules: "<engine>.<profile>"`. Raise `ENGINE_RULES_VERSION` (engine) or the profile's `rulesVersion` when a verdict changes; earlier verdicts are then dropped and every posting is opened again. A profile can list `legacyRulesHashes` to adopt verdicts written by an older version it reproduces exactly.
+- **Verdicts are remembered per rules version.** `seen.json` keeps `rules: "<engine>.<rulesVersion>.<year>.<graduation>.<aliases fingerprint>"`. Raise `ENGINE_RULES_VERSION` (engine) or the profile's `rulesVersion` when a verdict changes; earlier verdicts are then dropped and every posting is opened again. A profile can list `legacyRulesHashes` to adopt verdicts written by an older version it reproduces exactly.
 - **Rules are pure.** No file, network or clock access under `src/rules/`, so any verdict can be reproduced from text.
 - **Time is passed in.** The pipeline uses the `clock` it is given, so a run can be replayed at a fixed moment.
 

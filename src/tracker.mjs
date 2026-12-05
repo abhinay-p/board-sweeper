@@ -71,7 +71,11 @@ export function readExport(json) {
 export function loadTracker({ trackerFile, exportFile, asOf }, companyKey) {
   /** @type {Row[]} */
   let rows;
-  if (exportFile) rows = readExport(JSON.parse(readFileSync(exportFile, 'utf8')));
+  if (exportFile) {
+    if (!existsSync(exportFile)) throw new ConfigError(`The export file ${exportFile} does not exist. Fix --export, or leave it out to use the tracker file.`);
+    let json; try { json = JSON.parse(readFileSync(exportFile, 'utf8')); } catch (e) { throw new ConfigError(`${exportFile} is not valid JSON (${/** @type {Error} */ (e).message}). Pass the file the export query saved, unmodified.`, { cause: e }); }
+    try { rows = readExport(json); } catch (e) { throw new ConfigError(`${exportFile}: ${/** @type {Error} */ (e).message}`, { cause: e }); }
+  }
   else if (trackerFile) {
     if (!existsSync(trackerFile)) throw new ConfigError(`The tracker file ${trackerFile} does not exist. Fix --tracker or SWEEPER_TRACKER, or leave both unset to run with no tracker.`);
     const t = readJson(trackerFile, null);

@@ -104,9 +104,15 @@ for (const hook of ['classify', 'screen', 'exclude']) {
 
 test('an uncapped hook that throws counts the role against its cap', async () => {
   const { profile } = await loadProfile(EXAMPLE_PROFILE);
-  const rules = { ...makeRules(profile), uncapped: () => { throw new Error('bug'); } };
-  const { result } = await withNoNetwork(() => runFixture({ rules }));
-  assert.equal(result.found.length, 5);
+  // With every cap at 0, a role is shown only if uncapped() frees it; a throwing hook must free nothing.
+  const rules = { ...makeRules({ ...profile, caps: { hardware: 0, software: 0 } }), uncapped: () => { throw new Error('bug'); } };
+  /** @type {string[]} */ const warned = [];
+  const log = { info() {}, warn: (/** @type {string} */ e) => { warned.push(e); }, every: () => () => {} };
+  const { result } = await withNoNetwork(() => runFixture({ rules, log }));
+  assert.ok(result.found.length > 0);
+  assert.equal(result.later, result.found.length, 'every role was counted against its cap');
+  assert.equal(result.ready.length + result.check.length, 0);
+  assert.equal(warned.filter((e) => e === 'uncapped.failed').length, result.found.length);
 });
 
 test('a corrupt saved list is reported as that list failing; the run goes on', async () => {
@@ -121,11 +127,11 @@ test('a corrupt saved list is reported as that list failing; the run goes on', a
 
 test('a bad answer from a list never replaces its good saved copy', async () => {
   const dir = fixtureCopy(); const f = join(dir, 'cache/list-simplify.json'); const before = readFileSync(f, 'utf8');
-  utimesSync(f, new Date(NOW - 864e5), new Date(NOW - 864e5));
+  utimesSync(f, new Date(NOW - 864e5), new Date(NOW - 864e5)); // a day old at NOW, so it is fetched again
   const real = globalThis.fetch;
   globalThis.fetch = /** @type {typeof fetch} */ (async (url) => (String(url).includes('githubusercontent') ? new Response('<html>maintenance</html>', { status: 200 }) : new Response('', { status: 404 })));
   try {
-    const result = await runFixture({ dataDir: dir, cached: false, only: [], clock: () => Date.now() });
+    const result = await runFixture({ dataDir: dir, cached: false, only: [], clock: () => NOW });
     assert.match(result.listErrors.simplify, /JSON/);
   } finally { globalThis.fetch = real; }
   assert.equal(readFileSync(f, 'utf8'), before);
@@ -149,4 +155,27 @@ test('earlier verdicts are reused within their window and reopened after it', as
   assert.ok(samples.includes('already in the tracker') && !result.found.some((c) => c.key === 'lever:aaaa-1111'), 'a remembered duplicate stays out');
   assert.ok(!samples.includes('out of scope: list memory') && result.found.some((c) => c.company === 'Globex'), 'a 2-day-old list-only verdict is reopened');
   assert.equal(result.found.find((c) => c.company === 'Initech')?.why, 'remembered', 'a fresh kept verdict is reused as it was');
+});
+
+test('a saved list that cannot be read is fetched whole again and replaced; a non-list answer is not saved', async () => {
+  const dir = fixtureCopy(); const f = join(dir, 'cache/list-simplify.json'); const good = readFileSync(f, 'utf8');
+  writeFileSync(f, '<html>truncated'); utimesSync(f, new Date(NOW - 864e5), new Date(NOW - 864e5));
+  writeFileSync(join(dir, 'cache/list-etags.json'), JSON.stringify({ 'https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json': 'W/"x"' }));
+  const real = globalThis.fetch; /** @type {(string|null)[]} */ const sentTags = [];
+  globalThis.fetch = /** @type {typeof fetch} */ (async (url, init) => {
+    if (!String(url).includes('SimplifyJobs')) return new Response('', { status: 404 });
+    const tag = /** @type {any} */ (init?.headers)?.['If-None-Match'] ?? null; sentTags.push(tag);
+    return tag ? new Response(null, { status: 304 }) : new Response(good, { status: 200 });
+  });
+  try {
+    const r1 = await runFixture({ dataDir: dir, cached: false, only: [] });
+    assert.deepEqual(sentTags, [null], 'no etag is sent for an unreadable copy');
+    assert.equal(r1.listErrors.simplify, undefined);
+    assert.equal(readFileSync(f, 'utf8'), good, 'the full answer replaced the broken copy');
+    globalThis.fetch = /** @type {typeof fetch} */ (async (url) => (String(url).includes('SimplifyJobs') ? new Response('{"message":"rate limited"}', { status: 200 }) : new Response('', { status: 404 })));
+    utimesSync(f, new Date(NOW - 864e5), new Date(NOW - 864e5));
+    const r2 = await runFixture({ dataDir: dir, cached: false, only: [] });
+    assert.match(r2.listErrors.simplify, /not a list of postings/);
+    assert.equal(readFileSync(f, 'utf8'), good, 'a non-list answer never replaces the copy');
+  } finally { globalThis.fetch = real; }
 });

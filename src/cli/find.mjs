@@ -50,8 +50,9 @@ export async function run(argv, { env = process.env, out = (s) => { process.stdo
     }
     const { flags, bools, positional } = parseFlags(argv, { value: ['--since', '--days', '--until', '--as-of', '--export', '--only', '--out', ...PATH_FLAGS], bool: ['--cached', '--all-boards', '--help'], usage: USAGE });
     if (bools.has('--help')) { out(`${USAGE}\n`); return 0; }
-    if (positional.length) throw new ConfigError(`Unexpected argument ${positional[0]}: did you mean --since ${positional[0]}?\n${USAGE}`);
-    if (flags['--out'] && !existsSync(dirname(flags['--out']))) throw new ConfigError(`The folder for --out (${dirname(flags['--out'])}) does not exist. Create it first, so the run's result is not lost at the end.`);
+    const outFile = flags['--out']?.trim() || null;
+    if (positional.length) throw new ConfigError(`Unexpected argument ${positional[0]}${/^\d{4}-\d{2}-\d{2}$/.test(positional[0]) ? `: did you mean --since ${positional[0]}?` : '.'}\n${USAGE}`);
+    if (outFile && !existsSync(dirname(outFile))) throw new ConfigError(`The folder for --out (${dirname(outFile)}) does not exist. Create it first, so the run's result is not lost at the end.`);
     const days = flags['--days'] === undefined ? 14 : Number(flags['--days']);
     if (!Number.isFinite(days) || days < 0) throw new ConfigError(`--days must be a number of days, e.g. 14 (got "${flags['--days']}").`);
     const since = checkDay(flags['--since'], '--since') ?? day(Date.now() - days * 864e5);
@@ -61,7 +62,8 @@ export async function run(argv, { env = process.env, out = (s) => { process.stdo
     const rules = makeRules(profile);
     const http = createHttp({ log });
     const boards = makeBoards({ http, isIntern: rules.isIntern, year: profile.year, clock: Date.now, careerOpsDir: paths.careerOpsDir });
-    const only = flags['--only']?.split(',') ?? null;
+    const only = flags['--only'] === undefined ? null : flags['--only'].split(',').map((k) => k.trim()).filter(Boolean);
+    if (only && !only.length) throw new ConfigError(`--only needs at least one board kind, e.g. --only greenhouse,lever.\n${USAGE}`);
     const unknown = only?.filter((k) => !boards.boards[k]) ?? [];
     if (unknown.length) throw new ConfigError(`--only names board kinds this run cannot read: ${unknown.join(', ')}. Known: ${Object.keys(boards.boards).join(', ')}${paths.careerOpsDir ? '' : ' (set CAREER_OPS_DIR for nine more)'}.`);
     const r = await find({
@@ -70,7 +72,7 @@ export async function run(argv, { env = process.env, out = (s) => { process.stdo
       cached: bools.has('--cached'), only, allBoards: bools.has('--all-boards'),
       allSamples: Boolean(env.SWEEPER_ALL_SAMPLES ?? env.FINDER_ALL_SAMPLES),
     });
-    writeJson(flags['--out'] ?? join(paths.dataDir, 'run.json'), r);
+    writeJson(outFile ?? join(paths.dataDir, 'run.json'), r);
     for (const line of reportLines(r)) out(`${line}\n`);
     return 0;
   } catch (e) {

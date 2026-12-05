@@ -27,6 +27,13 @@ test('a missing profile says where it looked and how to make one', async () => {
   assert.match(r.err, /No profile at \/nonexistent\/profile\.mjs\. Copy examples\/profile\.mjs/);
 });
 
+test('--out "" counts as unset: the result goes to the data directory', async () => {
+  const dir = fixtureCopy();
+  const { result: r } = await withNoNetwork(() => cli(find, ['--cached', '--since', '2026-11-01', '--as-of', '2026-12-01', '--data', dir, '--profile', EXAMPLE_PROFILE, '--tracker', join(dir, 'tracker.json'), '--out', '']));
+  assert.equal(r.code, 0, r.err);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')).since, '2026-11-01');
+});
+
 test('a cached run prints only the report on stdout', async () => {
   const dir = fixtureCopy();
   const { result: r, fetched } = await withNoNetwork(() => cli(find, ['--cached', '--since', '2026-11-01', '--as-of', '2026-12-01', '--data', dir, '--profile', EXAMPLE_PROFILE, '--tracker', join(dir, 'tracker.json'), '--out', join(dir, 'out.json')]));
@@ -64,6 +71,10 @@ test('mistakes that used to pass silently now stop with the fix', async () => {
   assert.match((await cli(find, ['--only', 'greenhose', ...base])).err, /cannot read: greenhose\. Known: greenhouse/);
   assert.match((await cli(find, ['--out', '/nonexistent/dir/run.json', ...base])).err, /The folder for --out/);
   assert.match((await cli(find, ['--tracker', '/nonexistent/tracker.json', '--cached', ...base])).err, /does not exist/);
+  const missingExport = await cli(find, ['--export', '/nonexistent/export.json', '--cached', ...base]);
+  assert.equal(missingExport.code, 2); assert.match(missingExport.err, /The export file .* does not exist/);
+  assert.match((await cli(find, ['--only', '', ...base])).err, /--only needs at least one board kind/);
+  assert.match((await cli(find, ['nonsense', ...base])).err, /Unexpected argument nonsense\./);
 });
 
 test('the sweep reports closed postings as indented JSON when it is due', async () => {

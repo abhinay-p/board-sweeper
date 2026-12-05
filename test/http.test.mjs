@@ -1,6 +1,6 @@
 // Requests against a local server: the throttle's limits and the retry rules.
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
@@ -64,13 +64,11 @@ test('Workday requests go through curl, and a missing curl is an error, not a ha
 });
 
 test('requests in a family start at least its gap apart', async () => {
-  const s = await serve();
-  try {
-    const http = createHttp({ limits: { t: [4, 40] } });
-    /** @type {number[]} */ const starts = [];
-    await Promise.all(Array.from({ length: 5 }, (_, i) => http.slot('t', async () => { starts.push(Date.now()); return i; })));
-    for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= 35, `gap ${starts[i] - starts[i - 1]} ms`);
-  } finally { s.close(); }
+  const http = createHttp({ limits: { t: [4, 40] } });
+  /** @type {number[]} */ const starts = [];
+  await Promise.all(Array.from({ length: 5 }, (_, i) => http.slot('t', async () => { starts.push(Date.now()); return i; })));
+  // A lower bound only: a busy machine makes gaps longer, never shorter.
+  for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= 35, `gap ${starts[i] - starts[i - 1]} ms`);
 });
 
 test('Workday requests go through curl and its answer is read as JSON', async () => {
@@ -81,4 +79,5 @@ test('Workday requests go through curl and its answer is read as JSON', async ()
   assert.deepEqual(d, { jobPostings: [] });
   const args = readFileSync(`${bin}.args`, 'utf8');
   assert.match(args, /-X POST/); assert.match(args, /-- https:\/\/acme/);
+  rmSync(dir, { recursive: true, force: true });
 });
