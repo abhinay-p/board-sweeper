@@ -82,3 +82,9 @@ test('a profile the rules cannot use is refused with the fix', () => {
   assert.throws(() => makeRules({ ...profile, classify: undefined }), /classify must be a function/);
   assert.throws(() => makeRules({ ...profile, companyAliases: [[/acme/g, 'acme']] }), /must not use the g or y flag/);
 });
+
+test('the example caps Spring and Winter software, but never Spring and Winter hardware', () => {
+  assert.equal(rules.uncapped({ term: 'Spring 2027', lane: 'hardware' }), true);
+  assert.equal(rules.uncapped({ term: 'Spring 2027', lane: 'software' }), false);
+  assert.equal(rules.uncapped({ term: 'Summer 2027', lane: 'hardware' }), false);
+});
