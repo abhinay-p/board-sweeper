@@ -1,7 +1,7 @@
 /**
  * Structured progress lines on stderr, one event per line:
  *
- *   23:04:12 info boards.progress done=1400 total=1464 waiting=workday:62 slowest=workday gap_ms=3500
+ *   23:04:12 info boards.progress done=1400 total=1464 waiting=workday:62 gap_ms=3500 throttled=90
  *
  * Stdout carries only the report the sync reads, so nothing here may write to it.
  */

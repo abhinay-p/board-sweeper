@@ -6,16 +6,17 @@ import { iso, placed, plain, uniq } from '../text.mjs';
 /**
  * @param {import('../http.mjs').Http} http
  * @param {string} url
+ * @param {() => number} [clock] epoch ms now
  * @returns {Promise<import('../types.mjs').Detail>}
  */
-export async function pageDetail(http, url) {
+export async function pageDetail(http, url, clock = Date.now) {
   const { text, url: final } = await http.getText('page', /icims\.com/.test(url) && !/in_iframe/.test(url) ? `${url}${url.includes('?') ? '&' : '?'}in_iframe=1` : url, { tries: 2 });
   for (const m of text.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let data; try { data = JSON.parse(m[1].trim()); } catch { continue; }
     const job = [data, ...(Array.isArray(data) ? data : []), ...(data['@graph'] ?? [])].find((x) => x?.['@type'] === 'JobPosting' || x?.['@type']?.includes?.('JobPosting'));
     if (!job) continue;
     const locs = [job.jobLocation].flat().filter(Boolean).map((l) => { const a = l.address ?? {}; const c = typeof a.addressCountry === 'object' ? a.addressCountry?.name : a.addressCountry; return typeof a === 'string' ? a : placed([a.addressLocality, a.addressRegion].filter(Boolean).join(', '), c); });
-    if (job.validThrough && new Date(job.validThrough) < new Date()) throw new HttpError(410, url);
+    if (job.validThrough && new Date(job.validThrough) < new Date(clock())) throw new HttpError(410, url);
     return { title: plain(job.title), company: job.hiringOrganization?.name, posted: iso(job.datePosted), locations: uniq(locs), desc: plain(job.description), url: final };
   }
   const body = plain(text);
@@ -36,6 +37,7 @@ export async function pageDetail(http, url) {
 export async function resolveLink(http, url) {
   try {
     const res = await http.slot('list', () => fetch(url, { method: 'HEAD', redirect: 'manual', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15_000) }));
-    return res.headers.get('location') ?? url;
+    const to = res.headers.get('location');
+    return to && /^https?:\/\//i.test(to) ? to : url;
   } catch { return url; }
 }

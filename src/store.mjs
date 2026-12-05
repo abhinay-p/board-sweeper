@@ -11,6 +11,7 @@
  */
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { ConfigError } from './errors.mjs';
 
 /**
  * @template T
@@ -22,7 +23,7 @@ export function readJson(file, fallback) {
   if (!existsSync(file)) return fallback;
   const text = readFileSync(file, 'utf8');
   try { return JSON.parse(text); } catch (e) {
-    throw new Error(`${file} is not valid JSON (${/** @type {Error} */ (e).message}). If a run was interrupted while writing it, restore it from a backup, or move it aside to start that file fresh.`, { cause: e });
+    throw new ConfigError(`${file} is not valid JSON (${/** @type {Error} */ (e).message}). If a run was interrupted while writing it, restore it from a backup, or move it aside to start that file fresh.`, { cause: e });
   }
 }
 
@@ -33,8 +34,10 @@ export function readJson(file, fallback) {
  * @param {{newline?: boolean}} [opts] end the file with a newline (sweep.json always has)
  */
 export function writeJson(file, data, { newline = false } = {}) {
-  writeFileSync(`${file}.tmp`, `${JSON.stringify(data, null, 1)}${newline ? '\n' : ''}`);
-  renameSync(`${file}.tmp`, file);
+  // A name of its own per write, so two runs on one directory never share a temporary file.
+  const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(data, null, 1)}${newline ? '\n' : ''}`);
+  renameSync(tmp, file);
 }
 
 /**
@@ -61,7 +64,7 @@ export function loadSeen(file, version, legacy, log) {
   const s = readJson(file, null);
   if (s && (s.rules === version || legacy.includes(s.rules))) {
     if (s.rules !== version) log.info('seen.adopted', { from: s.rules, to: version, postings: Object.keys(s.postings).length });
-    return { ...s, rules: version };
+    return { ...s, rules: version, postings: s.postings ?? {}, links: s.links ?? {} };
   }
   if (s) log.warn('seen.reset', { was: s.rules, now: version, hint: 'rules changed, so every posting is opened again this run' });
   return { rules: version, postings: {}, links: {} };

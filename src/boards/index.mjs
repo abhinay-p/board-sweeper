@@ -25,7 +25,7 @@ export { CAREER_OPS_KINDS };
  * @param {BoardDeps & {careerOpsDir?: string|null}} deps
  */
 export function makeBoards({ careerOpsDir, ...deps }) {
-  const page = (/** @type {string} */ url) => pageDetail(deps.http, url);
+  const page = (/** @type {string} */ url) => pageDetail(deps.http, url, deps.clock);
   /** @type {Record<string, import('../types.mjs').BoardReader>} */
   const boards = {
     greenhouse: greenhouse(deps), ashby: ashby(deps), lever: lever(deps), smartrecruiters: smartrecruiters(deps),

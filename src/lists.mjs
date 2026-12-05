@@ -4,10 +4,13 @@
  * and its saved copy used, so one list never stops a run.
  */
 
-import { existsSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeJson } from './store.mjs';
 import { day } from './text.mjs';
+
+/** Short links that say nothing about a posting until followed. */
+export const SHORT_LINK = 'go.vansh.nyc';
 
 /** The list formats the sweeper reads, by the name a profile gives them. */
 export const LIST_FORMATS = Object.freeze(['simplify', 'vansh', 'roleinbox']);
@@ -25,9 +28,11 @@ async function fetchList(url, file, metaFile) {
   const res = await fetch(url, { headers: saved && meta[url] ? { 'If-None-Match': meta[url] } : {}, signal: AbortSignal.timeout(120_000) });
   if (res.status === 304 && saved) return readJson(file, null);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const text = await res.text(); writeFileSync(file, text);
+  const text = await res.text();
+  const data = JSON.parse(text); // before saving, so a bad answer never replaces a good copy
+  writeFileSync(`${file}.tmp`, text); renameSync(`${file}.tmp`, file);
   if (res.headers.get('etag')) { meta[url] = res.headers.get('etag'); writeJson(metaFile, meta); }
-  return JSON.parse(text);
+  return data;
 }
 
 /**
@@ -42,8 +47,13 @@ export async function readLists(cacheDir, cached, lists, clock) {
   const out = {};
   for (const [name, url] of Object.entries(lists)) {
     const f = join(cacheDir, `list-${name}.json`);
-    if (existsSync(f) && (cached || clock() - statSync(f).mtimeMs < 10 * 60_000)) { out[name] = readJson(f, null); continue; }
-    try { out[name] = await fetchList(url, f, join(cacheDir, 'list-etags.json')); } catch (e) { out[name] = { error: /** @type {Error} */ (e).message, rows: readJson(f, []) }; }
+    try {
+      if (existsSync(f) && (cached || clock() - statSync(f).mtimeMs < 10 * 60_000)) { out[name] = readJson(f, null); continue; }
+      try { out[name] = await fetchList(url, f, join(cacheDir, 'list-etags.json')); } catch (e) { out[name] = { error: /** @type {Error} */ (e).message, rows: readJson(f, []) }; }
+    } catch (e) {
+      // A saved copy that cannot be read: report it, read nothing from this list, go on.
+      out[name] = { error: String(/** @type {Error} */ (e).message).split('. ')[0], rows: [] };
+    }
   }
   const rows = (/** @type {string} */ n) => (Array.isArray(out[n]) ? out[n] : out[n]?.rows ?? []);
   /** @type {Lead[]} */

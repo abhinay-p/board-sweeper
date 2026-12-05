@@ -8,7 +8,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CAREER_OPS_KINDS } from '../boards/index.mjs';
 import { boardOf, mergeInventory, postingKey } from '../links.mjs';
-import { readLists } from '../lists.mjs';
+import { SHORT_LINK, readLists } from '../lists.mjs';
 import { loadSeen, readJson, saveSeen, writeJson } from '../store.mjs';
 import { loadTracker } from '../tracker.mjs';
 import { silentLog } from '../log.mjs';
@@ -56,7 +56,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   const trackerCos = new Set(tracker.rows.map((r) => rules.companyKey(r.company)));
   /** @type {{link: string, company?: string, weight: number}[]} */
   const links = [];
-  for (const l of leads) if (l.posted >= profile.linksSince && l.url && !l.url.includes('go.vansh.nyc')) links.push({ link: l.url, company: l.source === 'roleinbox' ? undefined : l.company, weight: l.category === 'Hardware' ? 2 : trackerCos.has(rules.companyKey(l.company)) ? 2 : 1 });
+  for (const l of leads) if (l.posted >= profile.linksSince && l.url && !l.url.includes(SHORT_LINK)) links.push({ link: l.url, company: l.source === 'roleinbox' ? undefined : l.company, weight: l.category === 'Hardware' ? 2 : trackerCos.has(rules.companyKey(l.company)) ? 2 : 1 });
   for (const r of tracker.rows) if (r.posting) links.push({ link: r.posting, company: r.company, weight: 2.5 });
   const invFile = join(dir, 'boards.json');
   const inv = mergeInventory(readJson(invFile, {}), links, seeds);
@@ -81,7 +81,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   const seenTitles = new Set(harvest.jobs.map((j) => `${rules.companyKey(j.company)}|${rules.titleKey(j.title)}`));
   for (const l of leads) {
     if (!l.active || !l.url || l.posted < since) continue;
-    if (l.url.includes('go.vansh.nyc') && seenTitles.has(`${rules.companyKey(l.company)}|${rules.titleKey(l.title)}`)) continue;
+    if (l.url.includes(SHORT_LINK) && seenTitles.has(`${rules.companyKey(l.company)}|${rules.titleKey(l.title)}`)) continue;
     const key = postingKey(l.url);
     const hit = all.get(key);
     if (hit) { if (!hit.sources.includes(l.source)) hit.sources.push(l.source); if (l.source !== 'roleinbox' && hit.kind === 'greenhouse') hit.listCompany ??= l.company; continue; }
@@ -106,11 +106,13 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   const samples = {};
   const reject = (/** @type {string} */ why, /** @type {any} */ p) => { const k = why.replace(/: .*/, ''); rejected[k] = (rejected[k] ?? 0) + 1; (samples[k] ??= []).length < (allSamples ? 1e6 : 400) && samples[k].push([p.company, p.title, p.posted ?? p.listPosted ?? null, p.url, why, p.quote]); };
   const ctx = { rules, tracker, declined, seen, since, until, nowMs, boardHardware, reject };
-  const stage1 = [...all.values()].filter((p) => screenListed(p, ctx));
+  /** A posting whose profile hooks throw is reported and left out; the rest of the run goes on. */
+  const broken = (/** @type {any} */ p, /** @type {any} */ e) => { log.warn('posting.failed', { key: p.key, url: p.url, error: String(e?.stack ?? e).split('\n').slice(0, 2).join(' | ') }); reject('could not be judged, a bug (see the log)', p); };
+  const stage1 = [...all.values()].filter((p) => { try { return screenListed(p, ctx); } catch (e) { broken(p, e); return false; } });
   log.info('postings', { seen: all.size, to_open: stage1.length });
 
   // Short links say nothing about the posting, so follow them first.
-  for (const p of stage1.filter((x) => x.url.includes('go.vansh.nyc'))) {
+  for (const p of stage1.filter((x) => x.url.includes(SHORT_LINK))) {
     p.url = seen.links[p.url] ?? (seen.links[p.url] = await boards.resolveLink(p.url)); p.key = postingKey(p.url); const b = boardOf(p.url); Object.assign(p, { kind: b?.kind, board: b?.board, id: b?.id });
     if (tracker.keys.has(p.key) || (all.has(p.key) && all.get(p.key) !== p)) p.skip = true;
   }
@@ -128,7 +130,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   };
   try {
     // One posting that breaks the judging code is reported and left out; the rest of the run goes on.
-    await Promise.all(todo.map((p) => judgeOpened(p, judge).catch((e) => { log.warn('posting.failed', { key: p.key, url: p.url, error: String(e?.stack ?? e).split('\n').slice(0, 2).join(' | ') }); reject('could not be judged, a bug (see the log)', p); })));
+    await Promise.all(todo.map((p) => judgeOpened(p, judge).catch((e) => broken(p, e))));
   } finally { stop(); }
   if (cached && counts.opened) writeJson(detailFile, details);
   if (!cached) saveSeen(seenFile, seen, clock());
@@ -151,7 +153,9 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   /** @type {Record<string, number>} */
   const used = {}; const now = []; const later = [];
   for (const c of found) {
-    if (!rules.uncapped(c)) { used[c.lane] = (used[c.lane] ?? 0) + 1; if (used[c.lane] > (rules.caps[c.lane] ?? 10)) { later.push(c); continue; } }
+    let free = false;
+    try { free = rules.uncapped(c); } catch (e) { log.warn('uncapped.failed', { key: c.key, error: String(e?.message ?? e), counted: true }); }
+    if (!free) { used[c.lane] = (used[c.lane] ?? 0) + 1; if (used[c.lane] > (rules.caps[c.lane] ?? 10)) { later.push(c); continue; } }
     now.push(c);
   }
   return { ranAt: new Date(clock()).toISOString(), since, until: until ?? null, boards: { known: Object.keys(inv).length, ...Object.fromEntries(Object.entries(harvest.stats)) }, listErrors, postings: all.size, rejected, found, ready: now.filter((c) => !c.hard), check: now.filter((c) => c.hard), later: later.length, samples };

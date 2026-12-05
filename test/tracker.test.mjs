@@ -37,6 +37,12 @@ test('--as-of hides rows added on or after the day', () => {
   const dir = fixtureCopy(); const f = join(dir, 'tracker.json');
   assert.equal(loadTracker({ trackerFile: f, asOf: '2026-12-01' }, keys.companyKey).rows.length, 1);
   assert.equal(loadTracker({ trackerFile: f }, keys.companyKey).rows.length, 2);
-  writeFileSync(join(dir, 'none.json'), '{"rows":{}}');
-  assert.equal(loadTracker({ trackerFile: join(dir, 'missing.json') }, keys.companyKey).rows.length, 0, 'a missing tracker is empty');
+  assert.equal(loadTracker({}, keys.companyKey).rows.length, 0, 'no tracker named: nothing is tracked');
+});
+
+test('a tracker file that is named but missing or shapeless stops the run with the fix', () => {
+  const dir = fixtureCopy();
+  assert.throws(() => loadTracker({ trackerFile: join(dir, 'missing.json') }, keys.companyKey), /does not exist\. Fix --tracker or SWEEPER_TRACKER/);
+  writeFileSync(join(dir, 'flat.json'), '[]');
+  assert.throws(() => loadTracker({ trackerFile: join(dir, 'flat.json') }, keys.companyKey), /has no "rows" object/);
 });

@@ -15,6 +15,7 @@ export function parseFlags(argv, { value, bool, usage }) {
     if (value.includes(a)) {
       if (i + 1 >= argv.length) throw new ConfigError(`${a} needs a value.\n${usage}`);
       const v = argv[++i];
+      if (v.startsWith('--')) throw new ConfigError(`${a} needs a value, but got the flag ${v}.\n${usage}`);
       flags[a] ??= v; // the first occurrence wins, as it always has
     } else if (bool.includes(a)) bools.add(a);
     else if (a.startsWith('--')) throw new ConfigError(`Unknown flag ${a}.\n${usage}`);

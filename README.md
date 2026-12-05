@@ -21,8 +21,9 @@ cp examples/seeds.json seeds.json
 node bin/find.mjs
 ```
 
-The first run reads about a thousand boards and takes several minutes. Progress goes
-to stderr every 15 seconds; the report goes to stdout:
+A run reads well over a thousand boards. Measured: about 5 minutes when the sites answer
+promptly, and about 46 minutes on a night Workday throttled hard. Progress goes to stderr
+every 15 seconds, saying what is still waiting; the report goes to stdout:
 
 ```
 Since 2026-11-01: 19 internship postings seen, 5 new ones you can apply to (3 ready, 2 to check, 0 over this run's caps)
@@ -44,6 +45,10 @@ The key identifies the posting; `node bin/find.mjs --decline KEY "reason"` stops
 | `bin/find.mjs --decline KEY "reason"` | Never offer that posting again. |
 | `bin/sweep.mjs FILE` | Which tracked postings have closed: give it a saved tracker query whose one row holds the rows as JSON in `j`. Runs at most weekly unless `--force`; `--max N` rows per run. |
 
+Exit status is 0 when done, 1 on an unexpected error (stack on stderr) and 2 on a setup
+problem (the message says what to fix). `--help` prints the usage; `SWEEPER_ALL_SAMPLES=1`
+keeps every left-out posting in `run.json`'s samples instead of 400 per reason.
+
 `--cached` replays the last run's harvest and lists, `--as-of DAY` ignores tracker rows added on or after a day, `--export FILE` reads a saved tracker export, and `--out FILE` writes the result elsewhere: together they make a run repeatable for testing.
 
 ## Configuration
@@ -55,8 +60,17 @@ The key identifies the posting; `node bin/find.mjs --decline KEY "reason"` stops
 | `--tracker FILE` | `SWEEPER_TRACKER` | none | applications you already track: `{"rows": {"<id>": {"company", "role", "status", "added", "posting", "term", "notes", "area"}}}` |
 | `--career-ops DIR` | `CAREER_OPS_DIR` | none | a [Career Ops](https://github.com/career-ops-hq/career-ops) checkout, to also read iCIMS, UltiPro, Rippling, Workable, Pinpoint, JazzHR, BambooHR, Jibe and Breezy boards |
 
+Dates in the report are Pacific-time days, as the boards' own timestamps are read
+(`iso()` in `src/text.mjs`).
+
+**Using an existing data directory and tracker.** Nothing is found automatically: point
+`--data`/`SWEEPER_DATA` at the directory that holds `boards.json` and `seen.json`, and
+`--tracker`/`SWEEPER_TRACKER` at the tracker file. A tracker named but missing is an error,
+so a typo can't turn off de-duplication.
+
 `examples/profile.mjs` documents every profile field. Your profile, seeds and data
-directory are in `.gitignore`: they say what you are applying to.
+directory are in `.gitignore`: they say what you are applying to. A profile is code the
+sweeper runs, as is a Career Ops checkout: point it only at files you trust.
 
 ## Being a good neighbour
 

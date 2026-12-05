@@ -1,5 +1,8 @@
 // Requests against a local server: the throttle's limits and the retry rules.
 import assert from 'node:assert/strict';
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { HttpError, createHttp } from '../src/http.mjs';
@@ -27,7 +30,7 @@ test('a family never has more requests running than its limit', async () => {
     const http = createHttp({ limits: { t: [2, 0] } });
     const all = await Promise.all(Array.from({ length: 8 }, (_, i) => http.getJson('t', s.url(`/slow/${i}`))));
     assert.equal(all.length, 8);
-    assert.ok(s.most() <= 2, `at most 2 at once, saw ${s.most()}`);
+    assert.equal(s.most(), 2, 'exactly the limit at once: never more, and not serialised to one');
   } finally { s.close(); }
 });
 
@@ -58,4 +61,24 @@ test('a 404 is not retried; a 500 is, up to the tries allowed; both end in HttpE
 test('Workday requests go through curl, and a missing curl is an error, not a hang', async () => {
   const http = createHttp({ curl: '/nonexistent/curl' });
   await assert.rejects(http.getJson('workday', 'https://example.invalid/', { tries: 1 }), /curl:/);
+});
+
+test('requests in a family start at least its gap apart', async () => {
+  const s = await serve();
+  try {
+    const http = createHttp({ limits: { t: [4, 40] } });
+    /** @type {number[]} */ const starts = [];
+    await Promise.all(Array.from({ length: 5 }, (_, i) => http.slot('t', async () => { starts.push(Date.now()); return i; })));
+    for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= 35, `gap ${starts[i] - starts[i - 1]} ms`);
+  } finally { s.close(); }
+});
+
+test('Workday requests go through curl and its answer is read as JSON', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sweeper-curl-')); const bin = join(dir, 'curl');
+  writeFileSync(bin, ['#!/bin/sh', 'echo "$*" > "$0.args"', 'printf \'%s\\n200\' \'{"jobPostings":[]}\''].join('\n')); chmodSync(bin, 0o755);
+  const http = createHttp({ curl: bin });
+  const d = await http.getJson('workday', 'https://acme.wd1.myworkdayjobs.com/wday/cxs/acme/Ext/jobs', { method: 'POST', body: '{"limit":20}', tries: 1 });
+  assert.deepEqual(d, { jobPostings: [] });
+  const args = readFileSync(`${bin}.args`, 'utf8');
+  assert.match(args, /-X POST/); assert.match(args, /-- https:\/\/acme/);
 });

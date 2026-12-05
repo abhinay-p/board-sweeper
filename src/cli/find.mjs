@@ -6,8 +6,8 @@
  *   find.mjs --decline KEY "why"   never offer a posting again
  */
 
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { makeBoards } from '../boards/index.mjs';
 import { resolvePaths } from '../config.mjs';
 import { ConfigError } from '../errors.mjs';
@@ -26,6 +26,8 @@ export const USAGE = `usage: find.mjs [--since YYYY-MM-DD | --days N] [--until Y
                 [--cached] [--as-of YYYY-MM-DD] [--export FILE] [--out FILE]
                 [--data DIR] [--profile FILE] [--tracker FILE] [--career-ops DIR]
        find.mjs --decline KEY "reason"
+Exit status: 0 done, 1 an unexpected error (the stack is on stderr), 2 a setup problem (the message says what to fix).
+SWEEPER_ALL_SAMPLES=1 keeps every left-out posting in run.json's samples, not 400 per reason.
 Testing: --cached reuses the last harvest and saved lists (postings missing from cache/details.json
 are still fetched), --as-of ignores tracker rows added on or after a day, --export reads a saved
 tracker export, and --out writes the result somewhere other than <data>/run.json.`;
@@ -46,8 +48,10 @@ export async function run(argv, { env = process.env, out = (s) => { process.stdo
       d[key] = { why, on: day(Date.now()) }; writeJson(f, d); out(`declined ${key}\n`);
       return 0;
     }
-    const { flags, bools } = parseFlags(argv, { value: ['--since', '--days', '--until', '--as-of', '--export', '--only', '--out', ...PATH_FLAGS], bool: ['--cached', '--all-boards', '--help'], usage: USAGE });
+    const { flags, bools, positional } = parseFlags(argv, { value: ['--since', '--days', '--until', '--as-of', '--export', '--only', '--out', ...PATH_FLAGS], bool: ['--cached', '--all-boards', '--help'], usage: USAGE });
     if (bools.has('--help')) { out(`${USAGE}\n`); return 0; }
+    if (positional.length) throw new ConfigError(`Unexpected argument ${positional[0]}: did you mean --since ${positional[0]}?\n${USAGE}`);
+    if (flags['--out'] && !existsSync(dirname(flags['--out']))) throw new ConfigError(`The folder for --out (${dirname(flags['--out'])}) does not exist. Create it first, so the run's result is not lost at the end.`);
     const days = flags['--days'] === undefined ? 14 : Number(flags['--days']);
     if (!Number.isFinite(days) || days < 0) throw new ConfigError(`--days must be a number of days, e.g. 14 (got "${flags['--days']}").`);
     const since = checkDay(flags['--since'], '--since') ?? day(Date.now() - days * 864e5);
@@ -57,10 +61,13 @@ export async function run(argv, { env = process.env, out = (s) => { process.stdo
     const rules = makeRules(profile);
     const http = createHttp({ log });
     const boards = makeBoards({ http, isIntern: rules.isIntern, year: profile.year, clock: Date.now, careerOpsDir: paths.careerOpsDir });
+    const only = flags['--only']?.split(',') ?? null;
+    const unknown = only?.filter((k) => !boards.boards[k]) ?? [];
+    if (unknown.length) throw new ConfigError(`--only names board kinds this run cannot read: ${unknown.join(', ')}. Known: ${Object.keys(boards.boards).join(', ')}${paths.careerOpsDir ? '' : ' (set CAREER_OPS_DIR for nine more)'}.`);
     const r = await find({
       paths, profile, seeds, rules, boards, http, log, since, clock: Date.now,
       until: checkDay(flags['--until'], '--until'), asOf: checkDay(flags['--as-of'], '--as-of'), exportFile: flags['--export'] ?? null,
-      cached: bools.has('--cached'), only: flags['--only']?.split(',') ?? null, allBoards: bools.has('--all-boards'),
+      cached: bools.has('--cached'), only, allBoards: bools.has('--all-boards'),
       allSamples: Boolean(env.SWEEPER_ALL_SAMPLES ?? env.FINDER_ALL_SAMPLES),
     });
     writeJson(flags['--out'] ?? join(paths.dataDir, 'run.json'), r);

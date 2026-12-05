@@ -9,6 +9,8 @@
 
 import { readFileSync } from 'node:fs';
 import { postingKey } from './links.mjs';
+import { existsSync } from 'node:fs';
+import { ConfigError } from './errors.mjs';
 import { readJson } from './store.mjs';
 import { localDay } from './text.mjs';
 
@@ -70,7 +72,12 @@ export function loadTracker({ trackerFile, exportFile, asOf }, companyKey) {
   /** @type {Row[]} */
   let rows;
   if (exportFile) rows = readExport(JSON.parse(readFileSync(exportFile, 'utf8')));
-  else rows = Object.values(trackerFile ? readJson(trackerFile, { rows: {} }).rows : {});
+  else if (trackerFile) {
+    if (!existsSync(trackerFile)) throw new ConfigError(`The tracker file ${trackerFile} does not exist. Fix --tracker or SWEEPER_TRACKER, or leave both unset to run with no tracker.`);
+    const t = readJson(trackerFile, null);
+    if (!t || typeof t.rows !== 'object' || t.rows === null) throw new ConfigError(`${trackerFile} has no "rows" object. A tracker file looks like {"rows": {"<id>": {"company", "role", "status", "added", ...}}}; for a saved query export use --export instead.`);
+    rows = Object.values(t.rows);
+  } else rows = [];
   if (asOf) rows = rows.filter((r) => localDay(r.added) < asOf);
   /** @type {Map<string, Row>} */
   const keys = new Map(); /** @type {Map<string, Row[]>} */ const byCompany = new Map();

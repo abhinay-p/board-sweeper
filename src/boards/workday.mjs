@@ -37,7 +37,7 @@ export function workday({ http, isIntern, year, clock }) {
         for (let offset = 0; ;) {
           add(d.jobPostings);
           // Without a search text a site lists newest first, so stop once past the window.
-          if (!body.searchText && since && d.jobPostings.every((/** @type {any} */ j) => { const p = workdayDate(j.postedOn); return p && p < since; })) return;
+          if (!body.searchText && since && d.jobPostings.every((/** @type {any} */ j) => { const p = workdayDate(j.postedOn, new Date(clock())); return p && p < since; })) return;
           offset += 20;
           if (offset >= Math.min(total, max)) return;
           d = await post({ ...body, offset });
@@ -58,7 +58,7 @@ export function workday({ http, isIntern, year, clock }) {
           await walk(body, d, d.total ?? 0, 120);
         }
       }
-      return [...out.values()].filter((j) => isIntern(j.title ?? '')).map((j) => ({ id: j.bulletFields?.[0] ?? j.externalPath.split('_').pop(), title: j.title.trim(), url: `${page}${j.externalPath}`, path: j.externalPath, locations: uniq([/^\d+ locations?$/i.test(j.locationsText ?? '') ? decodeURIComponent(j.externalPath.split('/')[2] ?? '').replace(/-/g, ' ') : j.locationsText]), posted: workdayDate(j.postedOn), approx: /\+/.test(j.postedOn ?? ''), olderThan: /30\+/.test(j.postedOn ?? '') ? new Date(clock() - 30 * 864e5).toLocaleDateString('en-CA') : null, multi: /^\d+ locations?$/i.test(j.locationsText ?? '') }));
+      return [...out.values()].filter((j) => isIntern(j.title ?? '')).map((j) => ({ id: j.bulletFields?.[0] ?? j.externalPath.split('_').pop(), title: j.title.trim(), url: `${page}${j.externalPath}`, path: j.externalPath, locations: uniq([/^\d+ locations?$/i.test(j.locationsText ?? '') ? decodeURIComponent(j.externalPath.split('/')[2] ?? '').replace(/-/g, ' ') : j.locationsText]), posted: workdayDate(j.postedOn, new Date(clock())), approx: /\+/.test(j.postedOn ?? ''), olderThan: /30\+/.test(j.postedOn ?? '') ? new Date(clock() - 30 * 864e5).toLocaleDateString('en-CA') : null, multi: /^\d+ locations?$/i.test(j.locationsText ?? '') }));
     },
     async detail(j) {
       const { api } = wdBase(j.board);

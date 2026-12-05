@@ -1,6 +1,6 @@
 // The whole run, offline, on the synthetic fixture.
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { reportLines } from '../src/report.mjs';
@@ -19,17 +19,18 @@ test('the report matches the reviewed one, without touching the network', async 
   assert.equal(report, readFileSync(GOLDEN, 'utf8'), `The report changed. If the change is intended: raise ENGINE_RULES_VERSION (now ${ENGINE_RULES_VERSION}) in src/rules/index.mjs when a verdict changed (the next live run then opens every posting again), then run UPDATE_GOLDEN=1 npm test and review the diff of test/fixtures/expected-report.txt.`);
 });
 
-test('every kept role has the eleven fields the sync reads, in order', async () => {
+test('each role line has the fields the sync reads, in order', async () => {
   const { result } = await withNoNetwork(() => runFixture());
+  const kept = [...result.ready, ...result.check];
   const lines = reportLines(result).filter((l) => / \| key /.test(l));
-  assert.ok(lines.length >= 3);
-  for (const l of lines) {
-    const f = l.split(' | ');
-    assert.match(f[0], /^(Spring|Summer|Fall|Winter) 2027$|^no term$/, l);
-    assert.match(f[1], /^\d{4}-\d{2}-\d{2}$|^\?$/, l);
-    assert.match(f.at(-2), /^https:\/\//, l);
-    assert.match(f.at(-1), /^key \S+$/, l);
-  }
+  assert.equal(lines.length, kept.length);
+  lines.forEach((l, i) => {
+    const c = kept[i]; const f = l.split(' | ');
+    const expected = [c.term ?? 'no term', c.posted ?? '?', c.company, c.role, c.location, c.area.join(', '), c.verdict === 'yes' ? c.why : `CHECK ${c.why}`, ...(c.checks.length ? [`check: ${c.checks.join('; ')}`] : []), ...(c.notes.length ? [c.notes.join('; ')] : []), c.posting, `key ${c.key}`];
+    assert.deepEqual(f, expected, l);
+    assert.ok(f.length >= 9 && f.length <= 11);
+  });
+  assert.ok(lines.some((l) => l.includes(' | check: ')) && lines.some((l) => l.includes('deadline ')), 'the fixture covers the optional fields');
 });
 
 test('the same data gives the same result twice', async () => {
@@ -84,4 +85,68 @@ test('one posting that breaks the judging code is left out and reported, not fat
   assert.equal(result.rejected['could not be judged, a bug (see the log)'], 1);
   assert.ok(!result.found.some((c) => c.company === 'Globex'));
   assert.equal(result.found.length, 4, 'every other posting was judged as before');
+});
+
+for (const hook of ['classify', 'screen', 'exclude']) {
+  test(`a ${hook} hook that throws for one posting is reported, not fatal`, async () => {
+    const { profile } = await loadProfile(EXAMPLE_PROFILE);
+    const base = makeRules(profile);
+    const bad = (/** @type {any} */ x) => x?.company === 'Globex' || x === 'Globex';
+    const rules = { ...base, [hook]: (/** @type {any[]} */ ...a) => { if (bad(a[0])) throw new TypeError(`a bug in ${hook}`); return /** @type {any} */ (base)[hook](...a); } };
+    /** @type {string[]} */ const warned = [];
+    const log = { info() {}, warn: (/** @type {string} */ e) => { warned.push(e); }, every: () => () => {} };
+    const { result } = await withNoNetwork(() => runFixture({ rules, log }));
+    assert.deepEqual(warned, ['posting.failed']);
+    assert.equal(result.rejected['could not be judged, a bug (see the log)'], 1);
+    assert.equal(result.found.length, 4);
+  });
+}
+
+test('an uncapped hook that throws counts the role against its cap', async () => {
+  const { profile } = await loadProfile(EXAMPLE_PROFILE);
+  const rules = { ...makeRules(profile), uncapped: () => { throw new Error('bug'); } };
+  const { result } = await withNoNetwork(() => runFixture({ rules }));
+  assert.equal(result.found.length, 5);
+});
+
+test('a corrupt saved list is reported as that list failing; the run goes on', async () => {
+  const dir = fixtureCopy();
+  writeFileSync(join(dir, 'cache/list-simplify.json'), '<html>not json');
+  const { result, fetched } = await withNoNetwork(() => runFixture({ dataDir: dir }));
+  assert.deepEqual(fetched, []);
+  assert.match(result.listErrors.simplify, /is not valid JSON/);
+  assert.ok(!result.found.some((c) => c.company === 'Globex'), 'nothing read from the broken list');
+  assert.ok(result.found.length >= 3);
+});
+
+test('a bad answer from a list never replaces its good saved copy', async () => {
+  const dir = fixtureCopy(); const f = join(dir, 'cache/list-simplify.json'); const before = readFileSync(f, 'utf8');
+  utimesSync(f, new Date(NOW - 864e5), new Date(NOW - 864e5));
+  const real = globalThis.fetch;
+  globalThis.fetch = /** @type {typeof fetch} */ (async (url) => (String(url).includes('githubusercontent') ? new Response('<html>maintenance</html>', { status: 200 }) : new Response('', { status: 404 })));
+  try {
+    const result = await runFixture({ dataDir: dir, cached: false, only: [], clock: () => Date.now() });
+    assert.match(result.listErrors.simplify, /JSON/);
+  } finally { globalThis.fetch = real; }
+  assert.equal(readFileSync(f, 'utf8'), before);
+});
+
+test('earlier verdicts are reused within their window and reopened after it', async () => {
+  const dir = fixtureCopy(); const day = 864e5;
+  const seen = JSON.parse(readFileSync(join(dir, 'seen.json'), 'utf8'));
+  const mem = (/** @type {string} */ title, /** @type {number} */ age, /** @type {object} */ v) => ({ title, firstSeen: NOW - 20 * day, lastSeen: NOW - age, checked: NOW - age, ...v });
+  // On a board: reused for 7 days. Known only from a list: for 1 day.
+  seen.postings['gh:9000001'] = mem('Propulsion Test Engineering Intern (Summer 2027)', 6 * day, { rejected: 'out of scope: remembered', posted: '2026-11-20' });
+  seen.postings['gh:9000012'] = mem('Hardware Engineering Intern', 8 * day, { rejected: 'out of scope: stale memory', posted: '2026-11-27' });
+  seen.postings['lever:aaaa-1111'] = mem('Robotics Software Intern - Winter 2027', 2 * day, { dup: true, posted: '2026-11-28' });
+  seen.postings['ashby:1234-abcd'] = mem('Embedded Systems Intern', 2 * day, { rejected: 'out of scope: list memory', posted: '2026-11-27' });
+  seen.postings['url:initech.example.com/careers/42'] = mem('Hardware Intern', day / 2, { kept: { key: 'url:initech.example.com/careers/42', company: 'Initech', title: 'Hardware Intern', req: '', term: null, posted: '2026-11-29', posting: 'https://initech.example.com/careers/42', location: 'Denver, CO', lane: 'hardware', area: ['Hardware'], verdict: 'yes', why: 'remembered', quote: '', notes: [], about: '', sources: [], checks: [], hard: false }, posted: '2026-11-29' });
+  writeFileSync(join(dir, 'seen.json'), JSON.stringify(seen));
+  const { result } = await withNoNetwork(() => runFixture({ dataDir: dir }));
+  const samples = Object.values(result.samples).flat().map((s) => s[4]);
+  assert.ok(samples.includes('out of scope: remembered'), 'a 6-day-old board verdict is reused');
+  assert.ok(!samples.includes('out of scope: stale memory'), 'an 8-day-old board verdict is not');
+  assert.ok(samples.includes('already in the tracker') && !result.found.some((c) => c.key === 'lever:aaaa-1111'), 'a remembered duplicate stays out');
+  assert.ok(!samples.includes('out of scope: list memory') && result.found.some((c) => c.company === 'Globex'), 'a 2-day-old list-only verdict is reopened');
+  assert.equal(result.found.find((c) => c.company === 'Initech')?.why, 'remembered', 'a fresh kept verdict is reused as it was');
 });

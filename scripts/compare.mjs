@@ -8,6 +8,10 @@
  *
  * In each command {root} is that run's copy of the snapshot and {out} its run.json path.
  * Exits 0 when both match, 1 with the first difference when they don't.
+ *
+ * The commands run through sh -c, so only pass commands you would run yourself. Under the
+ * frozen clock the per-family spacing never catches up, so a run that has to open many
+ * postings offline gets slower with each one: compare on data whose verdicts are saved.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -23,15 +27,17 @@ if (!snapshot || !now || !a || !b) { console.error('usage: compare.mjs --snapsho
 const work = flag('--keep') ?? mkdtempSync(join(tmpdir(), 'sweeper-compare-'));
 mkdirSync(work, { recursive: true });
 const here = fileURLToPath(new URL('.', import.meta.url));
+/** A path as one shell word. */
+const quote = (/** @type {string} */ s) => `'${s.replaceAll("'", "'\\''")}'`;
 
 /** @param {string} name @param {string} cmd */
 function runOne(name, cmd) {
   const root = join(work, name, 'root'); const out = join(work, name, 'run.json');
   cpSync(snapshot, root, { recursive: true });
-  const env = { ...process.env, TZ: 'America/Los_Angeles', SWEEPER_FROZEN_NOW: now, NODE_OPTIONS: `--import ${join(here, 'offline.mjs')}`, PATH: `${join(here, 'offline-bin')}:${process.env.PATH}` };
+  const env = { ...process.env, TZ: 'America/Los_Angeles', SWEEPER_FROZEN_NOW: now, NODE_OPTIONS: `--import=${JSON.stringify(join(here, 'offline.mjs'))}`, PATH: `${join(here, 'offline-bin')}:${process.env.PATH}` };
   const started = Date.now();
   let stdout; let stderr;
-  try { stdout = execFileSync('sh', ['-c', cmd.replaceAll('{root}', root).replaceAll('{out}', out)], { env, encoding: 'utf8', maxBuffer: 1e9, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { stdout = e.stdout ?? ''; stderr = e.stderr ?? ''; console.error(`${name} exited ${e.status}:\n${stderr.slice(-2000)}`); process.exit(1); }
+  try { stdout = execFileSync('sh', ['-c', cmd.replaceAll('{root}', quote(root)).replaceAll('{out}', quote(out))], { env, encoding: 'utf8', maxBuffer: 1e9, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { stdout = e.stdout ?? ''; stderr = e.stderr ?? ''; console.error(`${name} exited ${e.status}:\n${stderr.slice(-2000)}`); process.exit(1); }
   writeFileSync(join(work, name, 'stdout.txt'), stdout);
   const run = JSON.parse(readFileSync(out, 'utf8')); delete run.ranAt;
   return { stdout, run: JSON.stringify(run, null, 1), ms: Date.now() - started };

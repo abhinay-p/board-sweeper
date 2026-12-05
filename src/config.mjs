@@ -25,7 +25,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
  * @returns {Paths}
  */
 export function resolvePaths(flags, env) {
-  const pick = (/** @type {string} */ flag, /** @type {string} */ name) => flags[flag] ?? (env[name]?.trim() || null);
+  // An empty value counts as unset, so --data "" never means the current directory.
+  const pick = (/** @type {string} */ flag, /** @type {string} */ name) => flags[flag]?.trim() || env[name]?.trim() || null;
   const careerOpsDir = pick('--career-ops', 'CAREER_OPS_DIR');
   if (careerOpsDir && !existsSync(resolve(careerOpsDir, 'providers', '_http.mjs'))) throw new ConfigError(`${careerOpsDir} is not a Career Ops checkout (no providers/_http.mjs). Point CAREER_OPS_DIR at the folder you cloned https://github.com/career-ops-hq/career-ops into, or unset it to skip those board kinds.`);
   const tracker = pick('--tracker', 'SWEEPER_TRACKER');

@@ -6,6 +6,10 @@
 
 import { HttpError } from '../http.mjs';
 import { postingKey } from '../links.mjs';
+import { CAREER_OPS_KINDS } from '../boards/index.mjs';
+
+/** The request family a kind of board uses, when it is not the kind's own name. */
+const familyOf = (/** @type {string} */ kind) => (kind === 'amazon' ? 'page' : CAREER_OPS_KINDS.includes(kind) ? 'library' : kind);
 
 export const HEARTBEAT_MS = 15_000;
 
@@ -31,7 +35,7 @@ export async function readBoards(picked, { since, readers, http, log, clock }) {
   const progress = () => {
     const waiting = [...open].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}:${n}`).join(',');
     const busiest = [...open].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])[0]?.[0];
-    const fam = busiest ? http.snapshot()[busiest] : undefined;
+    const fam = busiest ? http.snapshot()[familyOf(busiest)] : undefined;
     log.info('boards.progress', { done, total: picked.length, waiting: waiting || undefined, gap_ms: fam?.gap_ms, throttled: fam?.throttled });
   };
   const stop = log.every(HEARTBEAT_MS, progress);

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { run as find } from '../src/cli/find.mjs';
 import { run as sweep } from '../src/cli/sweep.mjs';
-import { EXAMPLE_PROFILE, fixtureCopy } from './helpers.mjs';
+import { EXAMPLE_PROFILE, fixtureCopy, withNoNetwork } from './helpers.mjs';
 
 async function cli(/** @type {typeof find} */ cmd, /** @type {string[]} */ argv, /** @type {NodeJS.ProcessEnv} */ env = {}) {
   let out = ''; let err = '';
@@ -29,7 +29,8 @@ test('a missing profile says where it looked and how to make one', async () => {
 
 test('a cached run prints only the report on stdout', async () => {
   const dir = fixtureCopy();
-  const r = await cli(find, ['--cached', '--since', '2026-11-01', '--as-of', '2026-12-01', '--data', dir, '--profile', EXAMPLE_PROFILE, '--tracker', join(dir, 'tracker.json'), '--out', join(dir, 'out.json')]);
+  const { result: r, fetched } = await withNoNetwork(() => cli(find, ['--cached', '--since', '2026-11-01', '--as-of', '2026-12-01', '--data', dir, '--profile', EXAMPLE_PROFILE, '--tracker', join(dir, 'tracker.json'), '--out', join(dir, 'out.json')]));
+  assert.deepEqual(fetched, []);
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /^Since 2026-11-01: \d+ internship postings seen/);
   assert.match(r.out, /\nREADY\n[^]*\nCHECK\n/);
@@ -54,4 +55,27 @@ test('the sweep runs about once a week and says when it last ran', async () => {
   assert.equal(JSON.parse(r.out).due, false);
   assert.equal(r.out.split('\n').length, 2, 'one compact line, as before');
   assert.equal((await cli(sweep, [])).code, 2);
+});
+
+test('mistakes that used to pass silently now stop with the fix', async () => {
+  const base = ['--data', fixtureCopy(), '--profile', EXAMPLE_PROFILE];
+  assert.match((await cli(find, ['--export', '--cached'])).err, /--export needs a value, but got the flag --cached/);
+  assert.match((await cli(find, ['2026-11-01', ...base])).err, /Unexpected argument 2026-11-01: did you mean --since/);
+  assert.match((await cli(find, ['--only', 'greenhose', ...base])).err, /cannot read: greenhose\. Known: greenhouse/);
+  assert.match((await cli(find, ['--out', '/nonexistent/dir/run.json', ...base])).err, /The folder for --out/);
+  assert.match((await cli(find, ['--tracker', '/nonexistent/tracker.json', '--cached', ...base])).err, /does not exist/);
+});
+
+test('the sweep reports closed postings as indented JSON when it is due', async () => {
+  const { sweep: runSweep } = await import('../src/sweep.mjs');
+  const { HttpError } = await import('../src/http.mjs');
+  const dir = fixtureCopy(); const old = '2026-09-01';
+  const rows = [{ url: 'n1', Posting: 'https://job-boards.greenhouse.io/acme/jobs/1', Posted: old, Company: 'Acme', Role: 'A' }, { url: 'n2', Posting: 'https://job-boards.greenhouse.io/acme/jobs/2', Posted: old, Company: 'Acme', Role: 'B' }, { url: 'n3', Posting: 'https://example.com/jobs/3', Posted: old, Company: 'Initech', Role: 'C' }];
+  writeFileSync(join(dir, 'q.json'), JSON.stringify({ results: [{ j: JSON.stringify(rows) }] }));
+  const boards = /** @type {any} */ ({ boards: { greenhouse: { detail: async (/** @type {any} */ j) => { if (j.id === '1') throw new HttpError(404, j.url); return { title: 'B' }; } } }, pageDetail: async () => ({ desc: 'text', guess: true }) });
+  const r = /** @type {any} */ (await runSweep({ file: join(dir, 'q.json'), dataDir: dir, max: 150, force: false, boards, clock: () => Date.parse('2026-12-01T12:00:00Z') }));
+  assert.equal(r.due, true); assert.equal(r.checked, 3); assert.equal(r.open, 1); assert.equal(r.unknown, 1);
+  assert.deepEqual(r.closed.map((/** @type {any} */ c) => c.url), ['n1']);
+  const state = JSON.parse(readFileSync(join(dir, 'sweep.json'), 'utf8'));
+  assert.deepEqual(Object.keys(state.checked).sort(), ['n1', 'n2'], 'an unknown result is checked again next time');
 });
