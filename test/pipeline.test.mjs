@@ -226,3 +226,24 @@ test('a profile that lists neither new list gets the same report as before they 
   const { result: full } = await withNoNetwork(() => runFixture());
   assert.deepEqual(result.found.map((c) => c.key), full.found.filter((c) => !['Vandelay Industries', 'Kessler Orbital'].includes(c.company)).map((c) => c.key));
 });
+
+test('a JSON list that answers with no postings keeps a saved copy that has some', async () => {
+  const dir = fixtureCopy(); const f = join(dir, 'cache/list-spacejobs.json'); const good = readFileSync(f, 'utf8');
+  utimesSync(f, new Date(NOW - 864e5), new Date(NOW - 864e5));
+  const real = globalThis.fetch;
+  globalThis.fetch = /** @type {typeof fetch} */ (async (url) => (String(url).includes('spacejobsnow') ? new Response('{"internships":[{"company":"A","in_us":false}]}', { status: 200 }) : new Response('', { status: 404 })));
+  try {
+    const r = await runFixture({ dataDir: dir, cached: false, only: [] });
+    assert.match(r.listErrors.spacejobs, /no postings, so the saved copy is kept/);
+    assert.equal(readFileSync(f, 'utf8'), good);
+  } finally { globalThis.fetch = real; }
+});
+
+test('a classify that throws while weighing a list link is logged', async () => {
+  const { profile } = await loadProfile(EXAMPLE_PROFILE);
+  const p = { ...profile, classify: () => { throw new Error('bug'); } };
+  /** @type {string[]} */ const warned = [];
+  const log = { info() {}, warn: (/** @type {string} */ e) => { warned.push(e); }, every: () => () => {} };
+  await withNoNetwork(() => runFixture({ profile: p, rules: makeRules(p), log }));
+  assert.ok(warned.includes('board-lead.failed'));
+});

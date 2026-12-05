@@ -25,10 +25,11 @@ export const monthDay = (s, now) => {
   const month = m ? /** @type {Record<string, number>} */ (MONTH_DAY)[m[1].toLowerCase()] : undefined;
   if (month === undefined) return null;
   const t = new Date(now); const date = Number(m[2]);
-  // A list in another time zone may already be on tomorrow: only a later day means last year.
-  let d = new Date(t.getFullYear(), month, date);
-  if (d.getTime() > t.getTime() + 864e5) d = new Date(t.getFullYear() - 1, month, date);
-  return d.getMonth() === month && d.getDate() === date ? day(d) : null; // "Nov 31" is no day
+  // The latest such day not after tomorrow (a list in another time zone may be a day ahead),
+  // looking at next year too, so "Jan 1" read late on Dec 31 is the coming day.
+  const latest = t.getTime() + 864e5;
+  const d = [t.getFullYear() + 1, t.getFullYear(), t.getFullYear() - 1].map((y) => new Date(y, month, date)).find((c) => c.getTime() <= latest);
+  return d && d.getMonth() === month && d.getDate() === date ? day(d) : null; // "Nov 31" is no day
 };
 
 /**
@@ -40,13 +41,13 @@ export const monthDay = (s, now) => {
 export function tableRows(text, posted) {
   /** @type {{company: string, title: string, location: string, url: string, posted: string|null}[]} */
   const out = []; let company = '';
-  const LINK = /\]\((https?:\/\/[^)\s]+)\)(?![^[]*\])/g;
+  const LINK = /\]\((https?:\/\/[^)\s]+)\)(?![^[]*\])/g; // a link not wrapped in another link
   for (const line of String(text).split('\n')) {
     if (!line.startsWith('| ') || /^\|\s*(Company|-{3})/.test(line)) continue;
     // "\|" is a pipe inside a cell, not a column break.
     const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim().replace(/\\\|/g, '|'));
-    // The Apply column (the fourth) holds the posting; other columns may link elsewhere.
-    const url = (cells[3]?.match(LINK) ?? line.match(LINK))?.at(cells[3]?.match(LINK) ? 0 : -1)?.slice(2, -1);
+    // The Apply column (the fourth) holds the posting; a row without a link there is closed or locked.
+    const url = cells[3]?.match(LINK)?.[0].slice(2, -1);
     if (!url || cells.length < 4) continue;
     company = cells[0] === '↳' ? company : cells[0].replace(/\*\*|\[|\]\([^)]*\)/g, '').trim();
     out.push({ company, title: cells[1], location: cells[2], url, posted: posted(cells) });
@@ -82,7 +83,7 @@ async function fetchList(url, file, metaFile, parse) {
   const text = await res.text();
   const data = parse(text); // before saving, so a bad answer never replaces a good copy
   if (!Array.isArray(data) && !Array.isArray(data?.rows)) throw new Error('the answer is not a list of postings');
-  if (parse !== JSON.parse && !data.length && saved && readJson(file, []).length) throw new Error('the answer has no postings, so the saved copy is kept');
+  if (parse !== JSON.parse && !data.length && saved && readJson(file, [])?.length) throw new Error('the answer has no postings, so the saved copy is kept');
   writeText(file, parse === JSON.parse ? text : JSON.stringify(data));
   if (res.headers.get('etag')) { meta[url] = res.headers.get('etag'); writeJson(metaFile, meta); }
   return data;
