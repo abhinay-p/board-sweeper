@@ -8,9 +8,10 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request makes its older run moot.
+# A newer push to the same pull request makes its older run moot. Pushes to main get a
+# group per commit, so every commit that lands on main keeps its own run.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -26,6 +27,5 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
+      # The same command as locally, so CI and a person's check cannot drift apart.
+      - run: npm run check
