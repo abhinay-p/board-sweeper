@@ -6,7 +6,8 @@ and **CHECK** (a person should look first). What counts is set by a *profile*: y
 internship year, graduation month, and which kinds of roles you want.
 
 It reads public job-board APIs (Greenhouse, Ashby, Lever, Workday, SmartRecruiters,
-Oracle, Eightfold, Amazon) and the Simplify, vanshb03 and RoleInbox internship lists,
+Oracle, Eightfold, Amazon) and the Simplify, vanshb03, RoleInbox, notify-careers and
+spacejobsnow internship lists,
 opens each new posting to read its requirements, and drops anything you are already
 tracking. It never applies anywhere and never writes to your tracker.
 
@@ -68,7 +69,9 @@ Dates in the report are Pacific-time days, as the boards' own timestamps are rea
 `--tracker`/`SWEEPER_TRACKER` at the tracker file. A tracker named but missing is an error,
 so a typo can't turn off de-duplication.
 
-`examples/profile.mjs` documents every profile field. Your profile, seeds and data
+`examples/profile.mjs` documents every profile field. `boardLanes` (optional) names the
+lanes whose postings on a table list (notify-careers, spacejobsnow), which carry no
+category, make that company's board one to read every run (weight 2) rather than in rotation. Your profile, seeds and data
 directory are in `.gitignore`: they say what you are applying to. A profile is code the
 sweeper runs, as is a Career Ops checkout: point it only at files you trust.
 

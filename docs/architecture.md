@@ -10,7 +10,7 @@ bin/find.mjs ─ src/cli/find.mjs ─┬─ config.mjs      flags + env → path
                                  ├─ http.mjs        throttled requests
                                  ├─ boards/         one reader per kind of board
                                  └─ pipeline/find.mjs
-                                      ├─ lists.mjs         public lists (ETag cache)
+                                      ├─ lists.mjs         public lists (ETag cache; Markdown and JSON formats parsed to rows)
                                       ├─ links.mjs         board + key of a link, inventory
                                       ├─ pipeline/choose   which boards this run reads
                                       ├─ pipeline/harvest  read them, with progress

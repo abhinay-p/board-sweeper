@@ -59,7 +59,7 @@ export async function find({ paths, profile, seeds, rules, boards, http, since, 
   // A table list has no category, so the profile's own classify says whether a link is to a board worth reading every run.
   const boardLead = (/** @type {import('../lists.mjs').Lead} */ l) => {
     if (!PARSE[l.source] || !profile.boardLanes?.length) return false;
-    try { return profile.boardLanes.includes(rules.classify({ title: l.title ?? '', company: l.company ?? '', locations: l.locations ?? [], term: `Summer ${rules.year}` }).lane); } catch { return false; }
+    try { return profile.boardLanes.includes(rules.classify({ title: l.title ?? '', company: l.company ?? '', locations: l.locations ?? [], term: `Summer ${rules.year}` }).lane); } catch (e) { log.warn('board-lead.failed', { url: l.url, error: String(e?.message ?? e) }); return false; }
   };
   for (const l of leads) if (l.posted >= profile.linksSince && l.url && !l.url.includes(SHORT_LINK)) links.push({ link: l.url, company: l.source === 'roleinbox' ? undefined : l.company, weight: l.category === 'Hardware' || boardLead(l) ? 2 : trackerCos.has(rules.companyKey(l.company)) ? 2 : 1 });
   for (const r of tracker.rows) if (r.posting) links.push({ link: r.posting, company: r.company, weight: 2.5 });

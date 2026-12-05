@@ -20,7 +20,16 @@ const MONTH_DAY = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug:
  * "Nov 30" as the latest such day not after now.
  * @param {string} s @param {number} now epoch ms
  */
-export const monthDay = (s, now) => { const m = /^([a-z]{3})[a-z]*\.? (\d{1,2})$/i.exec(String(s).trim()); if (!m || /** @type {Record<string, number>} */ (MONTH_DAY)[m[1].toLowerCase()] === undefined) return null; const t = new Date(now); let d = new Date(t.getFullYear(), /** @type {Record<string, number>} */ (MONTH_DAY)[m[1].toLowerCase()], Number(m[2])); if (d > t) d = new Date(t.getFullYear() - 1, d.getMonth(), d.getDate()); return day(d); };
+export const monthDay = (s, now) => {
+  const m = /^([a-z]{3})[a-z]*\.? (\d{1,2})$/i.exec(String(s).trim());
+  const month = m ? /** @type {Record<string, number>} */ (MONTH_DAY)[m[1].toLowerCase()] : undefined;
+  if (month === undefined) return null;
+  const t = new Date(now); const date = Number(m[2]);
+  // A list in another time zone may already be on tomorrow: only a later day means last year.
+  let d = new Date(t.getFullYear(), month, date);
+  if (d.getTime() > t.getTime() + 864e5) d = new Date(t.getFullYear() - 1, month, date);
+  return d.getMonth() === month && d.getDate() === date ? day(d) : null; // "Nov 31" is no day
+};
 
 /**
  * Rows of a Markdown table list: | **Company** | Role | Location | ... with "↳" for the company above.
@@ -31,10 +40,13 @@ export const monthDay = (s, now) => { const m = /^([a-z]{3})[a-z]*\.? (\d{1,2})$
 export function tableRows(text, posted) {
   /** @type {{company: string, title: string, location: string, url: string, posted: string|null}[]} */
   const out = []; let company = '';
+  const LINK = /\]\((https?:\/\/[^)\s]+)\)(?![^[]*\])/g;
   for (const line of String(text).split('\n')) {
     if (!line.startsWith('| ') || /^\|\s*(Company|-{3})/.test(line)) continue;
-    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-    const url = line.match(/\]\((https?:\/\/[^)\s]+)\)(?![^[]*\])/g)?.at(-1)?.slice(2, -1);
+    // "\|" is a pipe inside a cell, not a column break.
+    const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim().replace(/\\\|/g, '|'));
+    // The Apply column (the fourth) holds the posting; other columns may link elsewhere.
+    const url = (cells[3]?.match(LINK) ?? line.match(LINK))?.at(cells[3]?.match(LINK) ? 0 : -1)?.slice(2, -1);
     if (!url || cells.length < 4) continue;
     company = cells[0] === '↳' ? company : cells[0].replace(/\*\*|\[|\]\([^)]*\)/g, '').trim();
     out.push({ company, title: cells[1], location: cells[2], url, posted: posted(cells) });
@@ -48,8 +60,8 @@ export function tableRows(text, posted) {
  * @type {Record<string, (text: string, now: number) => any[]>}
  */
 export const PARSE = {
-  notify: (text, now) => tableRows(text, (c) => monthDay(c[4], now)),
-  spacejobs: (text) => JSON.parse(text).internships.filter((/** @type {any} */ r) => r.in_us !== false).map((/** @type {any} */ r) => ({ company: r.company, title: r.title, location: r.location, url: r.url, posted: r.posted, term: r.term })),
+  notify: (text, now) => { const rows = tableRows(text, (c) => monthDay(c[4], now)); if (!rows.length) throw new Error('no table rows with a link found'); return rows; },
+  spacejobs: (text) => { const d = JSON.parse(text); if (!Array.isArray(d?.internships)) throw new Error('no "internships" list in the answer'); return d.internships.filter((/** @type {any} */ r) => r.in_us !== false).map((/** @type {any} */ r) => ({ company: r.company, title: r.title, location: r.location, url: r.url, posted: r.posted, term: r.term })); },
 };
 
 /**
@@ -70,6 +82,7 @@ async function fetchList(url, file, metaFile, parse) {
   const text = await res.text();
   const data = parse(text); // before saving, so a bad answer never replaces a good copy
   if (!Array.isArray(data) && !Array.isArray(data?.rows)) throw new Error('the answer is not a list of postings');
+  if (parse !== JSON.parse && !data.length && saved && readJson(file, []).length) throw new Error('the answer has no postings, so the saved copy is kept');
   writeText(file, parse === JSON.parse ? text : JSON.stringify(data));
   if (res.headers.get('etag')) { meta[url] = res.headers.get('etag'); writeJson(metaFile, meta); }
   return data;

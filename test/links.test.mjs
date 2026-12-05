@@ -39,3 +39,22 @@ test('table lists: rows, "↳" for the company above, dates as days not after no
   assert.equal(monthDay('soon', now), null);
   assert.deepEqual(PARSE.spacejobs(JSON.stringify({ internships: [{ company: 'A', title: 'T', location: 'L', url: 'u', posted: 'p', term: 'Summer 2027' }, { company: 'B', in_us: false }] }), now).map((r) => r.company), ['A']);
 });
+
+test('table cells may hold escaped pipes, and the posting link is the Apply column\'s', async () => {
+  const { tableRows } = await import('../src/lists.mjs');
+  const rows = tableRows(['| Acme | Test \\| Validation Intern | Austin, TX | [Apply](https://job-boards.greenhouse.io/acme/jobs/1) | Nov 30 | [Notify](https://notify.example/x) |'].join('\n'), (c) => c[4]);
+  assert.deepEqual(rows, [{ company: 'Acme', title: 'Test | Validation Intern', location: 'Austin, TX', url: 'https://job-boards.greenhouse.io/acme/jobs/1', posted: 'Nov 30' }]);
+});
+
+test('list dates: impossible days are none, and a day just ahead of the clock is not last year', async () => {
+  const { monthDay, PARSE } = await import('../src/lists.mjs');
+  const now = Date.parse('2026-12-01T20:00:00Z');
+  assert.equal(monthDay('Nov 31', now), null);
+  assert.equal(monthDay('Feb 29', now), null);
+  assert.equal(monthDay('Dec 2', now), '2026-12-02');
+  assert.equal(monthDay('Dec 9', now), '2025-12-09');
+  assert.equal(monthDay('Jan 1', Date.parse('2026-12-31T20:00:00Z')), '2026-01-01');
+  assert.throws(() => PARSE.notify('<html>moved</html>', now), /no table rows/);
+  assert.throws(() => PARSE.spacejobs('{"error":"x"}', now), /no "internships" list/);
+  assert.equal(PARSE.spacejobs(JSON.stringify({ internships: [{ company: 'A', term: 'Spring 2027' }] }), now)[0].term, 'Spring 2027');
+});

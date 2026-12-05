@@ -181,3 +181,48 @@ test('a saved list that cannot be read is fetched whole again and replaced; a no
     assert.equal(readFileSync(f, 'utf8'), good, 'a non-list answer never replaces the copy');
   } finally { globalThis.fetch = real; }
 });
+
+/** Whether a run saw a company's posting at all, kept or left out. @param {any} r @param {string} company */
+const saw = (r, company) => r.found.some((/** @type {any} */ c) => c.company === company) || Object.values(r.samples).flat().some((/** @type {any} */ x) => x[0] === company);
+
+test('a table list that answers with no postings keeps its saved copy, and a 304 reuses the saved rows', async () => {
+  const dir = fixtureCopy(); const f = join(dir, 'cache/list-notify.json'); const good = readFileSync(f, 'utf8');
+  utimesSync(f, new Date(NOW - 864e5), new Date(NOW - 864e5));
+  const real = globalThis.fetch;
+  globalThis.fetch = /** @type {typeof fetch} */ (async (url) => (String(url).includes('notify-careers') ? new Response('<html>moved</html>', { status: 200, headers: { etag: 'W/"bad"' } }) : new Response('', { status: 404 })));
+  try {
+    const r = await runFixture({ dataDir: dir, cached: false, only: [] });
+    assert.match(r.listErrors.notify, /no table rows/);
+    assert.equal(readFileSync(f, 'utf8'), good);
+    assert.ok(saw(r, 'Vandelay Industries'), 'the saved rows were still used');
+    writeFileSync(join(dir, 'cache/list-etags.json'), JSON.stringify({ 'https://raw.githubusercontent.com/notify-careers/summer-2027-engineering-internships-us/main/README.md': 'W/"ok"' }));
+    utimesSync(f, new Date(NOW - 864e5), new Date(NOW - 864e5));
+    globalThis.fetch = /** @type {typeof fetch} */ (async (url) => (String(url).includes('notify-careers') ? new Response(null, { status: 304 }) : new Response('', { status: 404 })));
+    const r2 = await runFixture({ dataDir: dir, cached: false, only: [] });
+    assert.equal(r2.listErrors.notify, undefined);
+    assert.ok(saw(r2, 'Vandelay Industries'));
+  } finally { globalThis.fetch = real; }
+});
+
+test('boardLanes makes a table-listed company board one to read every run', async () => {
+  const { profile } = await loadProfile(EXAMPLE_PROFILE);
+  const weight = async (/** @type {string[]} */ lanes) => {
+    const dir = fixtureCopy(); rmSync(join(dir, 'cache/harvest.json'));
+    const p = { ...profile, boardLanes: lanes };
+    const http = offlineHttp(); const boards = makeBoards({ http, isIntern: () => true, year: 2027, clock: () => NOW });
+    for (const k of Object.keys(boards.boards)) boards.boards[k] = { list: async () => [] };
+    await withNoNetwork(() => runFixture({ dataDir: dir, profile: p, rules: makeRules(p), boards, http, cached: false }));
+    return JSON.parse(readFileSync(join(dir, 'boards.json'), 'utf8'))['lever|vandelay'].weight;
+  };
+  assert.equal(await weight(['hardware']), 2);
+  assert.equal(await weight([]), 1);
+});
+
+test('a profile that lists neither new list gets the same report as before they existed', async () => {
+  const { profile } = await loadProfile(EXAMPLE_PROFILE);
+  const lists = Object.fromEntries(Object.entries(profile.lists).filter(([k]) => !['notify', 'spacejobs'].includes(k)));
+  const p = { ...profile, lists, boardLanes: undefined };
+  const { result } = await withNoNetwork(() => runFixture({ profile: p, rules: makeRules(p) }));
+  const { result: full } = await withNoNetwork(() => runFixture());
+  assert.deepEqual(result.found.map((c) => c.key), full.found.filter((c) => !['Vandelay Industries', 'Kessler Orbital'].includes(c.company)).map((c) => c.key));
+});

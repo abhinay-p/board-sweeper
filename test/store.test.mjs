@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { silentLog } from '../src/log.mjs';
-import { loadSeen, readJson, saveSeen, writeJson } from '../src/store.mjs';
+import { loadSeen, readJson, saveSeen, writeJson, writeText } from '../src/store.mjs';
 import { fixtureCopy } from './helpers.mjs';
 
 const seenFile = (/** @type {object} */ data) => { const f = join(fixtureCopy(), 'seen.json'); writeFileSync(f, JSON.stringify(data)); return f; };
@@ -47,4 +47,10 @@ test('files are written whole, and sweep.json keeps its trailing newline', () =>
   writeJson(join(dir, 'a.json'), { x: 1 }); writeJson(join(dir, 'b.json'), { x: 1 }, { newline: true });
   assert.equal(readFileSync(join(dir, 'a.json'), 'utf8'), '{\n "x": 1\n}');
   assert.equal(readFileSync(join(dir, 'b.json'), 'utf8'), '{\n "x": 1\n}\n');
+});
+
+test('a write that fails leaves no temporary file behind', () => {
+  const dir = fixtureCopy(); mkdirSync(join(dir, 'taken'));
+  assert.throws(() => writeText(join(dir, 'taken'), 'x'));
+  assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.tmp')), []);
 });
